@@ -59,6 +59,7 @@ export function PlayerPicker({
   exclude,
   label,
   clearable = false,
+  className,
 }: {
   value: PickedPlayer | null
   onChange: (player: PickedPlayer | null) => void
@@ -67,6 +68,8 @@ export function PlayerPicker({
   exclude?: string | null
   label: string
   clearable?: boolean
+  /** On the outer row; pass a width (e.g. w-full) to size the trigger with it. */
+  className?: string
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -92,7 +95,7 @@ export function PlayerPicker({
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className={cn("flex min-w-0 items-center gap-1", className)}>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -106,7 +109,8 @@ export function PlayerPicker({
         <PopoverTrigger
           aria-label={value ? `${label}: ${value.player_name}. Change player` : label}
           className={cn(
-            "flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border bg-surface px-3 text-left transition-colors hover:border-[#5a5a5a] sm:w-72 sm:flex-none",
+            "flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border bg-surface px-3 text-left transition-colors hover:border-[#5a5a5a]",
+            !className && "sm:w-72 sm:flex-none",
             value ? "border-line-strong" : "border-dashed border-line-strong text-muted-foreground"
           )}
         >

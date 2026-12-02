@@ -51,7 +51,7 @@ const cspDirectives = [
   // thing to tighten next by moving them onto nonces.
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://cdn.discordapp.com https://*.rbxcdn.com https://assets.wasans.tully.sh",
+  "img-src 'self' data: blob: https://cdn.discordapp.com https://*.rbxcdn.com https://assets.wasans.tully.sh https://i.ytimg.com",
   // The R2 endpoint: owners preview old WR Drive files from the private
   // uploads bucket (/admin/site/wr-imports).
   "media-src 'self' blob: https://assets.wasans.tully.sh https://*.r2.cloudflarestorage.com",
