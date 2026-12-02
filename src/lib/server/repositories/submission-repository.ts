@@ -41,6 +41,8 @@ export async function listSubmissions(
     state?: string | null
     playerUuid?: string | null
     videoStatus?: string | null
+    // One trial, matched exactly (the submissions list's trial filter).
+    trial?: string | null
     search?: string
     // Part of a trial's name only (a player's profile filters by this).
     trialSearch?: string
@@ -67,6 +69,11 @@ export async function listSubmissions(
   if (options.videoStatus && ["processing", "ready", "failed"].includes(options.videoStatus)) {
     whereConditions.push("submissions.video_status = ?")
     bindValues.push(options.videoStatus)
+  }
+
+  if (options.trial) {
+    whereConditions.push("submissions.trial_name = ?")
+    bindValues.push(options.trial)
   }
 
   if (options.trialSearch) {

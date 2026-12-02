@@ -16,6 +16,10 @@ import { getSubmissionErrorMessage, getSubmissionErrorStatus } from "@/lib/submi
 import { formatSubmissionBanMessage } from "@/lib/submission-bans"
 import { bumpCacheGeneration, cacheKey, readThroughCache } from "@/lib/server/v2/cache"
 import { jsonOk, withV2Context } from "@/lib/server/v2/http"
+import { trials as knownTrials } from "@/lib/trials"
+
+const knownTrialNames = new Set<string>(knownTrials)
+const isKnownTrial = (name: string) => knownTrialNames.has(name)
 
 export const GET = withV2Context(async (ctx) => {
   const limited = await enforcePublicReadLimit(ctx.db, ctx.request, "v2:submissions:list", {
@@ -29,22 +33,25 @@ export const GET = withV2Context(async (ctx) => {
   const state = url.searchParams.get("state")
   const playerUuid = url.searchParams.get("player_uuid")
   const videoStatus = url.searchParams.get("video_status")
+  const trial = url.searchParams.get("trial")?.trim() || null
   const search = String(url.searchParams.get("search") || "").trim().toLowerCase()
   const trialSearch = String(url.searchParams.get("trial_search") || "").trim().toLowerCase()
   const order = url.searchParams.get("order") === "asc" ? "asc" : "desc"
 
   const query = () =>
-    listSubmissions(ctx.db, { limit, offset, state, playerUuid, videoStatus, search: search || undefined, trialSearch: trialSearch || undefined, order })
+    listSubmissions(ctx.db, { limit, offset, state, playerUuid, videoStatus, trial, search: search || undefined, trialSearch: trialSearch || undefined, order })
 
   // Free-text search skips the KV cache: each distinct term is a near-certain
   // cache miss, so caching one is a KV write for an entry rarely read twice —
   // the amplification lever in F-02. The bounded filters (state / player /
-  // video_status / page) are still cached.
-  const value = (search || trialSearch)
+  // video_status / trial / page) are still cached.
+  // A trial filter is cached only for trials the site knows about, so a
+  // made-up name can't be used to write cache entries either.
+  const value = (search || trialSearch || (trial && !isKnownTrial(trial)))
     ? await query()
     : (await readThroughCache(
         ctx.cache,
-        await cacheKey(ctx.cache, "submissions", "list", page, limit, state || "-", playerUuid || "-", videoStatus || "-", "-", "-", order),
+        await cacheKey(ctx.cache, "submissions", "list", page, limit, state || "-", playerUuid || "-", videoStatus || "-", trial || "-", "-", "-", order),
         60,
         query
       )).value
