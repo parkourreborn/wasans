@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { apiV2 } from "@/lib/api"
+import { useRememberedListHref } from "@/components/site/submissions/use-submission-filters"
 import calculateScore from "@/lib/calc-score"
 import { formatCount, formatDateTime, formatScore, formatTime } from "@/lib/format"
 import {
@@ -140,11 +141,8 @@ function RunNav({ uuid, kind }: { uuid: string; kind: RunKind }) {
   const searchParams = useSearchParams()
   const fromReview = searchParams.get("from") === "review"
   const { previous, next } = useRunNeighbours(uuid)
-  const back = fromReview
-    ? { href: "/review", label: "Review queue" }
-    : kind === "trial"
-      ? { href: "/submissions/trials", label: "Submissions" }
-      : { href: "/submissions/combos", label: "Combo submissions" }
+  const listHref = useRememberedListHref(kind === "trial" ? "trials" : "combos")
+  const back = fromReview ? { href: "/review", label: "Review queue" } : { href: listHref, label: "Submissions" }
   const step = (target: string | null, label: string, Icon: typeof ChevronLeftIcon) =>
     target ? (
       <Button asChild variant="outline" size="icon" aria-label={label}>

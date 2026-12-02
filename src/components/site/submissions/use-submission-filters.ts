@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 export type StateFilter = "all" | "pending" | "approved" | "denied"
@@ -123,4 +123,30 @@ export function useDebouncedQuery(urlQuery: string, onCommit: (value: string) =>
   }, [draft, urlQuery, onCommit])
 
   return [draft, setDraft] as const
+}
+
+// The run page's back link returns to the list exactly as it was filtered.
+const LIST_HREF_KEY = "submissions_list_href"
+
+export function rememberListHref(href: string) {
+  try {
+    window.sessionStorage.setItem(LIST_HREF_KEY, href)
+  } catch {
+    // Storage blocked: the back link just goes to the unfiltered list.
+  }
+}
+
+function readListHref() {
+  try {
+    return window.sessionStorage.getItem(LIST_HREF_KEY)
+  } catch {
+    return null
+  }
+}
+
+const noopSubscribe = () => () => {}
+
+export function useRememberedListHref(kind: "trials" | "combos") {
+  const stored = useSyncExternalStore(noopSubscribe, readListHref, () => null)
+  return stored && stored.startsWith(`/submissions/${kind}`) ? stored : `/submissions/${kind}`
 }

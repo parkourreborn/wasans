@@ -141,7 +141,7 @@ export function SubmissionsFilterBar({
           </div>
         ) : (
           <Select value={filters.scope || "__all"} onValueChange={(value) => update({ scope: value === "__all" ? "" : value })}>
-            <SelectTrigger aria-label="Category" className={cn(phoneHidden, "h-10 w-full bg-surface text-[15px] data-[size=default]:h-10")}>
+            <SelectTrigger aria-label="Category" className={cn(phoneHidden, "h-10 w-full bg-surface text-[15px]")}>
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -207,7 +207,7 @@ export function SubmissionsFilterBar({
         ) : null}
 
         <Select value={filters.sort} onValueChange={(value) => update({ sort: value as SortOrder })}>
-          <SelectTrigger aria-label="Sort" className="h-10 w-36 bg-surface text-[15px] data-[size=default]:h-10">
+          <SelectTrigger aria-label="Sort" className="h-10 w-36 bg-surface text-[15px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

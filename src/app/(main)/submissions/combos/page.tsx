@@ -14,7 +14,7 @@ import {
   SubmissionCardsSkeleton,
   type ComboCardData,
 } from "@/components/site/submissions/submission-cards"
-import { useSubmissionFilters } from "@/components/site/submissions/use-submission-filters"
+import { rememberListHref, useSubmissionFilters } from "@/components/site/submissions/use-submission-filters"
 
 const PAGE_SIZE = 50
 
@@ -46,6 +46,7 @@ function ComboSubmissionsPage() {
   const labelBySlug = useMemo(() => new Map(sortedCategories.map((category) => [category.slug, category.label])), [sortedCategories])
 
   useEffect(() => {
+    rememberListHref(`${window.location.pathname}${window.location.search}`)
     if (combos.length > 0) rememberRunList(combos.map((combo) => combo.uuid))
   }, [combos])
 

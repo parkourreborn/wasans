@@ -183,7 +183,7 @@ export function PlayerPicker({
           type="button"
           onClick={() => onChange(null)}
           aria-label={`Remove ${value.player_name}`}
-          className="flex size-9 shrink-0 items-center justify-center rounded-md text-subtle-foreground hover:bg-surface-3 hover:text-foreground"
+          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-subtle-foreground hover:bg-surface-3 hover:text-foreground"
         >
           <XIcon className="size-4" />
         </button>

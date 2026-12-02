@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { PageShell, SectionCard } from "@/components/custom/page-shell"
+import { LegalSection } from "@/components/site/legal-section"
+import { PageHeader } from "@/components/site/page-header"
 import { legalContactEmail, legalUpdatedLabel } from "@/lib/legal"
 
 export const metadata: Metadata = {
@@ -25,15 +26,12 @@ const publicDataRules = [
 
 export default function TermsPage() {
   return (
-    <PageShell className="max-w-4xl">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Legal</p>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Terms of Service</h1>
-        <p className="text-sm text-muted-foreground">Last updated {legalUpdatedLabel}.</p>
-      </div>
+    <>
+      <PageHeader eyebrow="Legal" title="Terms of Service" description={<>Last updated {legalUpdatedLabel}.</>} />
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 pb-16 pt-8 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
 
-      <SectionCard title="Who runs this">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Who runs this">
+        <div className="space-y-3">
           <p>
             This site is run by the website operators and project maintainers of the Wasans score and submission community. It is a community project, not a company.
           </p>
@@ -42,18 +40,18 @@ export default function TermsPage() {
             <a href={`mailto:${legalContactEmail}`} className="text-primary underline underline-offset-4">{legalContactEmail}</a>.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Using the site">
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Using the site">
+        <ul className="list-disc space-y-2 pl-5">
           {usageRules.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ul>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Logging in with Discord, Google, or Roblox">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Logging in with Discord, Google, or Roblox">
+        <div className="space-y-3">
           <p>
             Some things need an account, and you can get one with Discord, Google, or Roblox. In Settings you can link one Discord, one Google, and any number of Roblox accounts to the same account and log in with any of them. Submitting runs may require at least one linked Roblox account, so moderators can check the account in your video is yours; link every Roblox account you submit runs on. Logging in means you accept these Terms and the{" "}
             <Link href="/privacy" className="text-primary underline underline-offset-4">Privacy Policy</Link>.
@@ -65,18 +63,18 @@ export default function TermsPage() {
             Whichever account you use is your responsibility. If it gets compromised, secure it with that provider first, then tell us if anything happened to your account here.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="What is public">
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="What is public">
+        <ul className="list-disc space-y-2 pl-5">
           {publicDataRules.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ul>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Moderation">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Moderation">
+        <div className="space-y-3">
           <p>
             Moderators can approve or deny a run, correct an obviously wrong time, and leave a note on it. Those notes are public, and every one of those actions is recorded in the audit log against the moderator who made it.
           </p>
@@ -90,16 +88,16 @@ export default function TermsPage() {
             Beyond that, we can deactivate or delete an account that breaks these Terms, abuses the site, or makes life worse for everyone else.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Leaderboard changes">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Leaderboard changes">
+        <p>
           Trials get added, versioned, and retired, and scores get recalculated when world records move. Your score and rank can change without you doing anything, and a run on a retired or re-versioned trial may stop counting. That is the leaderboard working as intended, not a mistake.
         </p>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Deleting or deactivating your account">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Deleting or deactivating your account">
+        <div className="space-y-3">
           <p>
             Deactivating is reversible. It hides your account from the player listings, and logging in again undoes it.
           </p>
@@ -107,10 +105,10 @@ export default function TermsPage() {
             Deleting is not. It logs you out, removes your account ID and avatar, your IP records, and your login tokens, and renames your public profile to Deleted Account. Your submissions, scores, PBs, WRs, and proof videos stay up under that name — removing them would rewrite everyone else&apos;s leaderboard history too.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Other people's services">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Other people's services">
+        <div className="space-y-3">
           <p>
             The site leans on Discord for login and community features, Google and Roblox for login when you choose them, Cloudflare for hosting, the database, and video storage, and proof providers like Medal when you submit a link. There are no ads and no analytics.
           </p>
@@ -118,19 +116,20 @@ export default function TermsPage() {
             They all have their own terms, and they can go down, change, or handle your data however their own policies allow. That part is not something we can answer for.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="No guarantees">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="No guarantees">
+        <p>
           This is a community project provided as-is. We try to keep it accurate and online, but outages happen, data gets lost, moderators make mistakes, and leaderboards get recalculated. Do not treat this site as the only copy of anything you care about.
         </p>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Governing law">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Governing law">
+        <p>
           These Terms are governed by the laws of Finland, except where consumer protection, privacy, or data protection law where you live says otherwise.
         </p>
-      </SectionCard>
-    </PageShell>
+      </LegalSection>
+      </div>
+    </>
   )
 }
