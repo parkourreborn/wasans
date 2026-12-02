@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { PageShell, SectionCard } from "@/components/custom/page-shell"
+import { LegalSection } from "@/components/site/legal-section"
+import { PageHeader } from "@/components/site/page-header"
 import { legalContactEmail, legalUpdatedLabel } from "@/lib/legal"
 
 export const metadata: Metadata = {
@@ -78,15 +79,12 @@ const localStorageItems = [
 
 export default function PrivacyPage() {
   return (
-    <PageShell className="max-w-4xl">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Legal</p>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground">Last updated {legalUpdatedLabel}.</p>
-      </div>
+    <>
+      <PageHeader eyebrow="Legal" title="Privacy Policy" description={<>Last updated {legalUpdatedLabel}.</>} />
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 pb-16 pt-8 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
 
-      <SectionCard title="Who to contact">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Who to contact">
+        <div className="space-y-3">
           <p>
             This site is run by <span className="font-medium text-foreground">the Wasans website operators and project maintainers</span> — a small group of people, not a company. There is no legal entity behind it yet, so this page will change if that ever changes.
           </p>
@@ -95,10 +93,10 @@ export default function PrivacyPage() {
             <a href={`mailto:${legalContactEmail}`} className="text-primary underline underline-offset-4">{legalContactEmail}</a>.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="What Discord tells us">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="What Discord tells us">
+        <div className="space-y-3">
           <p>If you log in with Discord, we ask it for its <span className="font-medium text-foreground">identify</span> scope and keep:</p>
           <ul className="list-disc space-y-2 pl-5">
             {discordData.map((item) => (
@@ -112,10 +110,10 @@ export default function PrivacyPage() {
             <span className="font-medium text-foreground">We do not store Discord&apos;s access or refresh tokens.</span> We use them once during login to ask Discord who you are, and then throw them away. Keeping them would mean holding credentials to your Discord account that we have no use for, so we do not.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="What Google tells us">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="What Google tells us">
+        <div className="space-y-3">
           <p>
             You can also log in with Google. If you do, we ask it for the <span className="font-medium text-foreground">openid</span> and <span className="font-medium text-foreground">profile</span> scopes only — we do not request, receive, or store your email address. We keep:
           </p>
@@ -131,10 +129,10 @@ export default function PrivacyPage() {
             Unless you also link a Discord account, the Discord-specific features described below — the submission thread post, moderation DMs, and rank-role/nickname sync — do not apply to you. There is nothing on the Discord side for us to post, DM, or sync.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="What Roblox tells us">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="What Roblox tells us">
+        <div className="space-y-3">
           <p>
             You can log in with Roblox too, and link as many Roblox accounts as you play on, alts included. We ask Roblox for the <span className="font-medium text-foreground">openid</span> and <span className="font-medium text-foreground">profile</span> scopes only, and keep, for each linked Roblox account:
           </p>
@@ -150,24 +148,24 @@ export default function PrivacyPage() {
             <span className="font-medium text-foreground">Your linked Roblox accounts are not public.</span> Only you and our moderators can see them. Moderators use them to check that the Roblox account in a run&apos;s video is yours, which is why we may require at least one linked Roblox account before you can submit. Our Discord bot can look them up for moderators too.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Linking accounts">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Linking accounts">
+        <p>
           One wasans account can have one Discord account, one Google account, and any number of Roblox accounts linked to it, and you can log in with any of them. You link and unlink them in Settings. Unlinking removes that account&apos;s data from us; you can&apos;t unlink your last way to log in.
         </p>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Your account">
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Your account">
+        <ul className="list-disc space-y-2 pl-5">
           {accountData.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="IP addresses">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="IP addresses">
+        <div className="space-y-3">
           <p>
             While you are logged in, we record the IP address your requests come from, along with a first-seen and last-seen time and a count. It updates as you use the site, not just when you log in.
           </p>
@@ -181,10 +179,10 @@ export default function PrivacyPage() {
             We also count requests per IP to stop people hammering the API. Those counters include a value derived from your address and are thrown away after a day.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="What is public">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="What is public">
+        <div className="space-y-3">
           <p>A leaderboard only works if it is public, so most of what you put in is visible to anyone — including people who are not logged in, and through the API as well as the site:</p>
           <ul className="list-disc space-y-2 pl-5">
             {publicData.map((item) => (
@@ -198,18 +196,18 @@ export default function PrivacyPage() {
             Public submissions, scores, and videos can stay up after you delete your account. They show as Deleted Account.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Why we are allowed to do this">
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Why we are allowed to do this">
+        <ul className="list-disc space-y-2 pl-5">
           {legalBasis.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Submissions and proof videos">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Submissions and proof videos">
+        <div className="space-y-3">
           <p>
             When you submit a run we store the trial, the time, the state, who submitted it, and the proof itself. If you upload a file we keep the file; if you paste a supported proof link, we download the video from there and keep our own copy. Either way it lands in our video storage and is publicly viewable.
           </p>
@@ -223,10 +221,10 @@ export default function PrivacyPage() {
             If your run is ever a world record, even one that is later beaten, its original file is kept for good and <span className="font-medium text-foreground">anyone can download it</span> from the <a href="/archive" className="underline underline-offset-4">WR archive</a>, named after you, your account ID, the time, and the game version. An original file can carry more than the video: details your phone or recording app stored in it, like the device, when it was recorded, and on some phones where. If you would rather not share those, strip them before you upload.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="What we send to Discord">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="What we send to Discord">
+        <div className="space-y-3">
           <p>
             This section only applies if you have a Discord account linked — an account without one has none of this happen.
           </p>
@@ -237,10 +235,10 @@ export default function PrivacyPage() {
             We may also send you a Discord DM when a moderator decides on one of your runs, or when your rank changes. If your privacy settings do not allow DMs from us, the message is simply dropped.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Logs and security data">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Logs and security data">
+        <div className="space-y-3">
           <p>
             We keep an audit log of submissions, moderation decisions, world record changes, and permission changes — what happened, who did it, and when.
           </p>
@@ -248,10 +246,10 @@ export default function PrivacyPage() {
             We also log errors, both ours and ones your browser hits. An error log can include the full URL of the page you were on, your browser&apos;s user agent, the error message and stack trace, and your account if you were signed in at the time. We do not go looking for anything else, but a stack trace is written by the browser and we cannot promise nothing incidental ends up in one.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Cookies and browser storage">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Cookies and browser storage">
+        <div className="space-y-3">
           <p>Here is everything we put in your browser:</p>
           <ul className="list-disc space-y-2 pl-5">
             {localStorageItems.map((item) => (
@@ -262,18 +260,18 @@ export default function PrivacyPage() {
             That is the whole list. All of it is either needed for the site to work or there to remember how you like it set up, it all stays in your browser, and none of it is used to track you across other websites. There are no advertising or analytics scripts on this site.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="How long we keep things">
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="How long we keep things">
+        <ul className="list-disc space-y-2 pl-5">
           {retentionItems.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Who else is involved">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Who else is involved">
+        <div className="space-y-3">
           <p>
             <span className="font-medium text-foreground">Discord</span> handles login and our community features. <span className="font-medium text-foreground">Google</span> and <span className="font-medium text-foreground">Roblox</span> handle login for accounts that choose to sign in that way, and Roblox&apos;s public APIs give us current Roblox names and avatar headshots. <span className="font-medium text-foreground">Cloudflare</span> hosts the site, the database, and the video storage. <span className="font-medium text-foreground">Medal</span> and similar proof providers are involved when you submit a link and we fetch the video from them.</p>
           <p>
@@ -283,16 +281,16 @@ export default function PrivacyPage() {
             Each of them handles data under their own policies, which we do not control.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Where your data goes">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Where your data goes">
+        <p>
           Discord, Google, Roblox, Cloudflare, and the proof providers all operate outside the EU and EEA, so your data leaves it. We rely on the transfer terms those companies publish for their own services; we are not in a position to negotiate our own with them.
         </p>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Deleting or deactivating your account">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Deleting or deactivating your account">
+        <div className="space-y-3">
           <p>
             <span className="font-medium text-foreground">Deactivating</span> is the reversible one. You can do it in Settings. It hides your account from the player listings, and logging in again with any linked account brings it back.
           </p>
@@ -305,16 +303,16 @@ export default function PrivacyPage() {
             What stays: your submissions, scores, PBs, WRs, proof videos, and the audit log entries about them, all attributed to Deleted Account. We keep those because pulling one player&apos;s runs out of a leaderboard rewrites everyone else&apos;s history too.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Age">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Age">
+        <p>
           This site is not meant for children under 13. By logging in with Discord, Google, or Roblox you are confirming you meet that provider&apos;s minimum age for your country, which is 13 in most places and higher in some.
         </p>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Your rights">
-        <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Your rights">
+        <div className="space-y-3">
           <p>
             You can browse the whole public site without logging in. If you do have an account, deactivation, deletion, and downloading a copy of your data are all in Settings. Beyond that, email{" "}
             <a href={`mailto:${legalContactEmail}`} className="text-primary underline underline-offset-4">{legalContactEmail}</a>{" "}
@@ -332,14 +330,15 @@ export default function PrivacyPage() {
             If we get it wrong, you can complain to your local data protection authority. In Finland that is the Office of the Data Protection Ombudsman.
           </p>
         </div>
-      </SectionCard>
+      </LegalSection>
 
-      <SectionCard title="Terms">
-        <p className="text-sm leading-6 text-muted-foreground">
+      <LegalSection title="Terms">
+        <p>
           The rules for using the site are in the{" "}
           <Link href="/terms" className="text-primary underline underline-offset-4">Terms of Service</Link>.
         </p>
-      </SectionCard>
-    </PageShell>
+      </LegalSection>
+      </div>
+    </>
   )
 }

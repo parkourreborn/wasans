@@ -218,7 +218,7 @@ export function CalculatorPage() {
             onClick={swap}
             disabled={!hasB}
             aria-label="Swap players"
-            className="flex size-9 shrink-0 items-center justify-center self-center rounded-md border border-line-strong text-muted-foreground transition-colors hover:border-[#5a5a5a] hover:text-foreground disabled:opacity-40"
+            className="flex size-10 shrink-0 items-center justify-center self-center rounded-lg border border-line-strong text-muted-foreground transition-colors hover:border-[#5a5a5a] hover:text-foreground disabled:opacity-40"
           >
             <ArrowLeftRightIcon className="size-4" />
           </button>

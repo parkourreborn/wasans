@@ -23,7 +23,7 @@ import {
   TrialRunCard,
   type TrialRunCardData,
 } from "@/components/site/submissions/submission-cards"
-import { useSubmissionFilters } from "@/components/site/submissions/use-submission-filters"
+import { rememberListHref, useSubmissionFilters } from "@/components/site/submissions/use-submission-filters"
 
 const PAGE_SIZE = 50
 
@@ -60,6 +60,7 @@ function TrialSubmissionsPage() {
 
   // The run page's previous/next arrows step through this list.
   useEffect(() => {
+    rememberListHref(`${window.location.pathname}${window.location.search}`)
     if (runs.length > 0) rememberRunList(runs.map((run) => run.uuid))
   }, [runs])
 

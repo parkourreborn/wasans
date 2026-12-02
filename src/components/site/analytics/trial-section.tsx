@@ -306,6 +306,7 @@ export function TrialDeepDive({
       <div className="flex flex-wrap items-center gap-3">
         <TrialCombobox trials={trialNames} value={trial.trial_name} onValueChange={(value) => value && onSelect(value)} aria-label="Trial" className="w-full sm:w-56" />
         <Segmented
+          size="lg"
           label="Units"
           value={unit}
           onChange={onUnit}
@@ -315,6 +316,7 @@ export function TrialDeepDive({
           ]}
         />
         <Segmented
+          size="lg"
           label="Who"
           value={population}
           onChange={setPopulation}

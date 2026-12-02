@@ -140,10 +140,18 @@ export function Segmented<T extends string>({
   options: ReadonlyArray<{ value: T; label: string }>
   onChange: (value: T) => void
   label: string
-  size?: "sm" | "md"
+  /** lg matches the 40px height of the inputs and pickers it sits beside. */
+  size?: "sm" | "md" | "lg"
 }) {
   return (
-    <div role="group" aria-label={label} className="flex max-w-full flex-wrap gap-0.5 rounded-md border border-line-strong p-0.5">
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "flex max-w-full flex-wrap gap-0.5 border border-line-strong",
+        size === "lg" ? "rounded-lg bg-surface p-1" : "rounded-md p-0.5"
+      )}
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -152,7 +160,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             "label-caps rounded px-2.5 transition-colors",
-            size === "sm" ? "h-6 text-[12px]" : "h-7 text-[13px]",
+            size === "sm" ? "h-6 text-[12px]" : size === "lg" ? "h-[30px] rounded-md px-3 text-[14px]" : "h-7 text-[13px]",
             value === option.value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
           )}
         >
