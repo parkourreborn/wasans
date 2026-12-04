@@ -149,6 +149,22 @@ export function PlayerPicker({
               />
             </div>
             <CommandPrimitive.List className="max-h-[min(55vh,360px)] overflow-y-auto p-1.5">
+              {clearable && value && !debounced ? (
+                <CommandPrimitive.Item
+                  value="__clear"
+                  onSelect={() => {
+                    onChange(null)
+                    setOpen(false)
+                  }}
+                  className={cn(itemClass, "text-muted-foreground")}
+                >
+                  <span className="flex size-7 items-center justify-center rounded-md border border-dashed border-line-strong">
+                    <XIcon className="size-4" aria-hidden />
+                  </span>
+                  <span className="font-medium">{placeholder}</span>
+                  <span className="label-caps ml-auto text-[12px] text-subtle-foreground">Clear</span>
+                </CommandPrimitive.Item>
+              ) : null}
               {showMe && me ? (
                 <CommandPrimitive.Item value={`me:${me.uuid}`} onSelect={() => pick(me)} className={itemClass}>
                   <PlayerRow player={me} note="You" />
@@ -183,7 +199,8 @@ export function PlayerPicker({
           type="button"
           onClick={() => onChange(null)}
           aria-label={`Remove ${value.player_name}`}
-          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-subtle-foreground hover:bg-surface-3 hover:text-foreground"
+          title="Clear player"
+          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface text-muted-foreground transition-colors hover:border-[#5a5a5a] hover:text-foreground"
         >
           <XIcon className="size-4" />
         </button>

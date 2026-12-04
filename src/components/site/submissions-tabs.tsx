@@ -32,6 +32,7 @@ export function SubmissionsTabs({ active }: { active: "trials" | "combos" }) {
 
   return (
     <PageHeader
+      wide
       title="Submissions"
       description="Every run and combo sent in. Open one to watch it and see the moderator's verdict."
       actions={

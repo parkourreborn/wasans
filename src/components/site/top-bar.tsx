@@ -11,7 +11,7 @@ import { AccountMenu } from "@/components/site/account-menu"
 import { useLoginDialog } from "@/components/site/login-dialog"
 import { MoreMenu } from "@/components/site/more-menu"
 import { useNavBadgeState } from "@/components/site/nav-badges"
-import { isNavItemActive, primaryNav, SUBMIT_HREF } from "@/components/site/nav-items"
+import { isNavItemActive, navItemHref, primaryNav, SUBMIT_HREF } from "@/components/site/nav-items"
 import { SearchPalette, useSearchShortcut } from "@/components/site/search-palette"
 import { Button } from "@/components/ui/button"
 
@@ -38,7 +38,7 @@ export function TopBar() {
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={navItemHref(item, pathname)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "label-caps flex items-center px-2.5 text-[16px] transition-colors hover:text-foreground lg:px-3",
