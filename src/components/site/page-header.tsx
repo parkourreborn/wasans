@@ -9,6 +9,7 @@ export function PageHeader({
   actions,
   children,
   className,
+  wide = false,
 }: {
   title: React.ReactNode
   description?: React.ReactNode
@@ -16,10 +17,12 @@ export function PageHeader({
   actions?: React.ReactNode
   children?: React.ReactNode
   className?: string
+  /** Lines up with a page body that runs to 95% of the screen, not 1200px. */
+  wide?: boolean
 }) {
   return (
     <section className={cn("border-b border-line", className)}>
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-7 px-4 pb-8 pt-8 md:pb-9 md:pt-11">
+      <div className={cn("mx-auto flex flex-col gap-7 px-4 pb-8 pt-8 md:pb-9 md:pt-11", wide ? "max-w-[95vw]" : "max-w-[1200px]")}>
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="flex min-w-0 flex-col gap-2">
             {eyebrow ? <div className="label-caps text-sm text-subtle-foreground">{eyebrow}</div> : null}

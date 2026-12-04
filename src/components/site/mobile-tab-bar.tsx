@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { useAuthSession } from "@/components/custom/use-auth-session"
 import { useLoginDialog } from "@/components/site/login-dialog"
 import { useNavBadgeState } from "@/components/site/nav-badges"
-import { isNavItemActive, moreNav, primaryNav, SUBMIT_HREF, type NavItem } from "@/components/site/nav-items"
+import { isNavItemActive, moreNav, navItemHref, primaryNav, SUBMIT_HREF, type NavItem } from "@/components/site/nav-items"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
 const [leaderboard, trials, combos, submissions] = primaryNav
@@ -20,7 +20,7 @@ function Tab({ item, icon: Icon, pathname }: { item: NavItem; icon: typeof Troph
   const active = isNavItemActive(item, pathname)
   return (
     <Link
-      href={item.href}
+      href={navItemHref(item, pathname)}
       aria-current={active ? "page" : undefined}
       className={cn(tabClass, active ? "text-foreground" : "text-muted-foreground")}
     >

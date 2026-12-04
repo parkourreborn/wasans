@@ -41,3 +41,13 @@ export function isNavItemActive(item: NavItem, pathname: string) {
     match === "/" ? pathname === "/" : pathname === match || pathname.startsWith(`${match}/`)
   )
 }
+
+// Where a nav item points from the current page. Submissions stays on the
+// tab you're on (trial runs or combos), so clicking it there clears the
+// filters without switching lists.
+export function navItemHref(item: NavItem, pathname: string) {
+  if (item.href === "/submissions/trials" && (pathname === "/submissions/combos" || pathname.startsWith("/submissions/combos/"))) {
+    return "/submissions/combos"
+  }
+  return item.href
+}

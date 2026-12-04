@@ -100,7 +100,7 @@ function TrialSubmissionsPage() {
         </div>
       ) : null}
 
-      <section className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 pb-10 pt-6" aria-label="Trial run submissions">
+      <section className="mx-auto flex max-w-[95vw] flex-col gap-5 px-4 pb-10 pt-6" aria-label="Trial run submissions">
         <SubmissionsFilterBar
           kind="trials"
           filters={filters}

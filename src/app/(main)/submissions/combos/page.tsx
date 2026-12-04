@@ -53,7 +53,7 @@ function ComboSubmissionsPage() {
   return (
     <>
       <SubmissionsTabs active="combos" />
-      <section className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 pb-10 pt-6" aria-label="Combo submissions">
+      <section className="mx-auto flex max-w-[95vw] flex-col gap-5 px-4 pb-10 pt-6" aria-label="Combo submissions">
         <SubmissionsFilterBar
           kind="combos"
           filters={filters}

@@ -69,23 +69,22 @@ function CardShell({
   const trimmedNote = note?.trim()
 
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong hover:bg-surface-2">
-      <div className="flex min-w-0 gap-3 p-3 sm:gap-4">
-        <div className="w-[42%] max-w-72 shrink-0 self-start">{media}</div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <span className="label-caps truncate pt-0.5 text-[14px] text-subtle-foreground">{eyebrow}</span>
-            <span className="flex shrink-0 items-center gap-1.5">{badges}</span>
-          </div>
+    // A third of the screen tall, as the old grid was, so three rows fit
+    // and the video gets the room; the details keep a fixed-width column.
+    <li className="group relative flex h-[calc((100svh-10rem)/3)] min-h-52 flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong hover:bg-surface-2">
+      <div className="flex min-h-0 min-w-0 flex-1 gap-4 p-4">
+        <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">{media}</div>
+        <div className="flex w-40 shrink-0 flex-col gap-1 xl:w-52">
+          <span className="label-caps truncate text-[14px] text-subtle-foreground">{eyebrow}</span>
           <Link
             href={href}
             aria-label={label}
-            className="num w-fit text-2xl font-semibold leading-tight after:absolute after:inset-0 focus-visible:outline-none group-has-[a:focus-visible]:outline-none sm:text-[28px]"
+            className="num w-fit text-2xl font-semibold leading-tight after:absolute after:inset-0 focus-visible:outline-none xl:text-[28px]"
           >
             {headline}
           </Link>
           {detail ? <span className="text-sm text-muted-foreground">{detail}</span> : null}
-          <span className="mt-auto flex min-w-0 items-center gap-2 pt-1.5">
+          <span className="flex min-w-0 items-center gap-2 pt-1.5">
             <PlayerAvatar
               size="sm"
               className="size-6 shrink-0 rounded-md"
@@ -104,20 +103,19 @@ function CardShell({
             </Link>
           </span>
           <span className="text-[13px] text-subtle-foreground">{formatDate(date)}</span>
+          <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">{badges}</span>
         </div>
       </div>
-      {trimmedNote || moderator ? (
-        <div className="mt-auto flex items-baseline gap-3 border-t border-line px-3 py-2 text-[13px] text-subtle-foreground">
-          {trimmedNote ? (
-            <span className="min-w-0 flex-1 truncate" title={trimmedNote}>
-              <span className="text-muted-foreground">Note:</span> {trimmedNote}
-            </span>
-          ) : (
-            <span className="min-w-0 flex-1 truncate">Reviewed{moderator ? ` by ${moderator}` : ""}</span>
-          )}
-          {trimmedNote && moderator ? <span className="max-w-[40%] shrink-0 truncate">by {moderator}</span> : null}
-        </div>
-      ) : null}
+      <div className="flex items-baseline gap-3 border-t border-line px-4 py-2 text-[13px] text-subtle-foreground max-md:hidden">
+        {trimmedNote ? (
+          <span className="min-w-0 flex-1 truncate" title={trimmedNote}>
+            <span className="text-muted-foreground">Note:</span> {trimmedNote}
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate">{moderator ? `Reviewed by ${moderator}` : "Waiting for review"}</span>
+        )}
+        {trimmedNote && moderator ? <span className="max-w-[40%] shrink-0 truncate">by {moderator}</span> : null}
+      </div>
     </li>
   )
 }
@@ -155,7 +153,7 @@ export function TrialRunCard({ run, isWr, score }: { run: TrialRunCardData; isWr
 function YoutubeThumbnail({ url }: { url: string }) {
   const id = getYoutubeEmbedId(url)
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-muted">
+    <div className="relative aspect-video max-h-full w-full overflow-hidden rounded-lg bg-muted">
       {id ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -194,11 +192,11 @@ export function ComboCard({ combo, categoryLabel }: { combo: ComboCardData; cate
 
 export function SubmissionCardsSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Loading submissions">
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="Loading submissions">
       {Array.from({ length: count }).map((_, index) => (
-        <li key={index} className="flex gap-4 rounded-lg border border-line bg-surface p-3">
-          <Skeleton className="aspect-video w-[42%] max-w-72 shrink-0 rounded-lg bg-surface-3" />
-          <div className="flex flex-1 flex-col gap-2.5 pt-0.5">
+        <li key={index} className="flex h-[calc((100svh-10rem)/3)] min-h-52 gap-4 rounded-lg border border-line bg-surface p-4">
+          <Skeleton className="h-full min-w-0 flex-1 rounded-lg bg-surface-3" />
+          <div className="flex w-40 shrink-0 flex-col gap-2.5 pt-0.5 xl:w-52">
             <Skeleton className="h-4 w-20 rounded-sm bg-surface-3" />
             <Skeleton className="h-7 w-28 rounded-sm bg-surface-3" />
             <Skeleton className="h-4 w-24 rounded-sm bg-surface-3" />
@@ -211,5 +209,5 @@ export function SubmissionCardsSkeleton({ count = 6 }: { count?: number }) {
 }
 
 export function SubmissionCardGrid({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <ul className={cn("grid grid-cols-1 gap-3 md:grid-cols-2", className)}>{children}</ul>
+  return <ul className={cn("grid grid-cols-1 gap-4 md:grid-cols-2", className)}>{children}</ul>
 }
