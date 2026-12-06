@@ -48,6 +48,7 @@ const sections: RuleSection[] = [
       { text: "Using autoparkour or autotransition is prohibited and automatically invalidates the run." },
       { text: "No autoclickers or macros." },
       { text: "Practice mode is not allowed." },
+      { text: "Using an external program to cap your Roblox FPS is not allowed." },
     ],
   },
   {
@@ -72,17 +73,6 @@ const sections: RuleSection[] = [
           <>
             Moves that aren&apos;t technically possible, such as the &quot;wasans boost&quot; (
             <TextLink href="https://medal.tv/games/roblox/clips/iCCXCbgiOucnem5Qx">example clip</TextLink>).
-          </>
-        ),
-      },
-      {
-        text: (
-          <>
-            Afterboost overriding your current velocity, also known as &quot;drophop&quot; (
-            <TextLink href="https://discord.com/channels/1257994787512913961/1258043364021108756/1453104539778682991">
-              example on Discord
-            </TextLink>
-            ).
           </>
         ),
       },
