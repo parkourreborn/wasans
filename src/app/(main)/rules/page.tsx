@@ -48,7 +48,6 @@ const sections: RuleSection[] = [
       { text: "Using autoparkour or autotransition is prohibited and automatically invalidates the run." },
       { text: "No autoclickers or macros." },
       { text: "Practice mode is not allowed." },
-      { text: "Using an external program to cap your Roblox FPS is not allowed." },
     ],
   },
   {
