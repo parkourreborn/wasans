@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import Link from "next/link"
 import { CheckIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { apiV2 } from "@/lib/api"
 import { formatCount } from "@/lib/format"
+import { MAINTENANCE_MESSAGE_MAX_LENGTH, type MaintenanceSettings } from "@/lib/maintenance"
 import { cn } from "@/lib/utils"
 import { invalidateApi, setApiData, useApi } from "@/hooks/use-api"
 import { ConfirmDialog } from "@/components/site/moderation-dialogs"
@@ -26,11 +27,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 
 type Flag = { key: string; enabled: boolean; updated_at: number | null; updated_by: string | null }
 type LastRun = { created_at: number; actor_name: string | null; details: Record<string, unknown> | null }
 type SiteData = {
   flags: Flag[]
+  maintenance?: MaintenanceSettings
   video: { processing: number; failed_7d: number; failed_pending: number; avg_seconds_24h: number | null }
   backfill: { started: boolean; remaining: number; inFlight: number; failed: number }
   last_runs: Record<string, LastRun | undefined>
@@ -40,6 +43,7 @@ const SITE_URL = apiV2("/admin/site")
 const POLL_MS = 10_000
 
 const FLAGS: Record<string, { label: string; help: string; risky: "off" | "on" }> = {
+  maintenance_mode: { label: "Maintenance mode", help: "Freezes the whole site: everyone but owners sees the maintenance page, and the API answers 503.", risky: "on" },
   submissions_enabled: { label: "Trial submissions", help: "Players can submit trial runs and upload videos.", risky: "off" },
   combo_submissions_enabled: { label: "Combo submissions", help: "Players can submit combos.", risky: "off" },
   moderation_enabled: { label: "Moderation", help: "Moderators can approve, deny and edit runs. Owners always can.", risky: "off" },
@@ -100,7 +104,12 @@ export function AdminSitePage() {
       {loading && !site ? <AdminLoading /> : null}
       {site && data ? (
         <>
-          <Switches flags={site.flags} onChange={(flags) => setApiData(SITE_URL, { ...data, data: { ...site, flags } })} />
+          <Switches
+            flags={site.flags}
+            maintenance={site.maintenance ?? { message: null, eta: null }}
+            onChange={(flags) => setApiData(SITE_URL, { ...data, data: { ...site, flags } })}
+            onMaintenanceChange={(maintenance) => setApiData(SITE_URL, { ...data, data: { ...site, maintenance } })}
+          />
           <GameVersions />
           <Video site={site} onChanged={refetch} />
           <Maintenance site={site} />
@@ -110,7 +119,17 @@ export function AdminSitePage() {
   )
 }
 
-function Switches({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]) => void }) {
+function Switches({
+  flags,
+  maintenance,
+  onChange,
+  onMaintenanceChange,
+}: {
+  flags: Flag[]
+  maintenance: MaintenanceSettings
+  onChange: (flags: Flag[]) => void
+  onMaintenanceChange: (maintenance: MaintenanceSettings) => void
+}) {
   const [saving, setSaving] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{ flag: Flag; next: boolean } | null>(null)
   const now = nowSeconds()
@@ -146,7 +165,8 @@ function Switches({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]
           {flags.map((flag) => {
             const meta = FLAGS[flag.key] ?? { label: flag.key, help: "", risky: "off" as const }
             return (
-              <li key={flag.key} className="flex min-h-16 items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">
+              <Fragment key={flag.key}>
+              <li className="flex min-h-16 items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px]">{meta.label}</span>
                   <span className="text-[13px] text-muted-foreground">{meta.help}</span>
@@ -156,7 +176,12 @@ function Switches({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]
                       : "Never changed"}
                   </span>
                 </span>
-                <span className={cn("label-caps hidden w-8 text-[13px] sm:block", flag.enabled ? "text-success" : "text-subtle-foreground")}>
+                <span
+                  className={cn(
+                    "label-caps hidden w-8 text-[13px] sm:block",
+                    flag.enabled ? (flag.key === "maintenance_mode" ? "text-destructive" : "text-success") : "text-subtle-foreground"
+                  )}
+                >
                   {flag.enabled ? "On" : "Off"}
                 </span>
                 <Switch
@@ -164,9 +189,15 @@ function Switches({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]
                   disabled={saving === flag.key}
                   onCheckedChange={(next) => toggle(flag, next)}
                   aria-label={meta.label}
-                  className="data-checked:bg-success"
+                  className={flag.key === "maintenance_mode" ? "data-checked:bg-destructive" : "data-checked:bg-success"}
                 />
               </li>
+              {flag.key === "maintenance_mode" ? (
+                <li className="border-b border-line px-4 pt-1 pb-4 last:border-b-0">
+                  <MaintenanceFields settings={maintenance} live={flag.enabled} onSaved={onMaintenanceChange} />
+                </li>
+              ) : null}
+              </Fragment>
             )
           })}
         </ul>
@@ -176,7 +207,9 @@ function Switches({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]
         onOpenChange={(open) => (open ? null : setConfirm(null))}
         title={confirm && confirmMeta ? `Turn ${confirm.next ? "on" : "off"} ${confirmMeta.label.toLowerCase()}?` : ""}
         description={
-          confirm?.flag.key === "require_roblox_link"
+          confirm?.flag.key === "maintenance_mode"
+            ? "Everyone except owners will see the maintenance page, and the API will answer 503 to the site, the bot’s player commands and anything else that calls it. It takes effect within a few seconds."
+            : confirm?.flag.key === "require_roblox_link"
             ? "Players without a linked Roblox account won’t be able to submit until they link one."
             : confirm?.flag.key === "moderation_enabled"
               ? "Moderators won’t be able to approve, deny or edit runs. Owners still can."
@@ -427,5 +460,87 @@ function Maintenance({ site }: { site: SiteData }) {
         onConfirm={() => confirm && void run(confirm)}
       />
     </AdminSection>
+  )
+}
+
+// datetime-local works in the viewer's time zone, without seconds.
+function toLocalInput(seconds: number | null) {
+  if (!seconds) return ""
+  const date = new Date(seconds * 1000)
+  const pad = (value: number) => String(value).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function fromLocalInput(value: string) {
+  const time = value ? new Date(value).getTime() : NaN
+  return Number.isFinite(time) ? Math.floor(time / 1000) : null
+}
+
+// What the maintenance page says besides its headline. Both are optional,
+// and can be set before the switch goes on or changed while it's on.
+function MaintenanceFields({
+  settings,
+  live,
+  onSaved,
+}: {
+  settings: MaintenanceSettings
+  live: boolean
+  onSaved: (settings: MaintenanceSettings) => void
+}) {
+  const [message, setMessage] = useState(settings.message ?? "")
+  const [eta, setEta] = useState(toLocalInput(settings.eta))
+  const [saving, setSaving] = useState(false)
+
+  const next: MaintenanceSettings = { message: message.trim() || null, eta: fromLocalInput(eta) }
+  const changed = next.message !== (settings.message ?? null) || next.eta !== (settings.eta ?? null)
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await adminRequest("/admin/site/maintenance", { method: "PATCH", body: next, fallback: "Couldn’t save the maintenance page" })
+      onSaved(next)
+      toast.success(live ? "The maintenance page is updated" : "Saved for the next time it’s on")
+    } catch (err) {
+      toast.error(errorText(err, "Couldn’t save the maintenance page"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-line bg-surface-2 p-3">
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[13px] text-muted-foreground">Message (optional)</span>
+        <Textarea
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          maxLength={MAINTENANCE_MESSAGE_MAX_LENGTH}
+          rows={2}
+          placeholder="Migrating the database. Leaderboards and submissions will be back as they were."
+        />
+      </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-56 flex-1 flex-col gap-1.5">
+          <span className="text-[13px] text-muted-foreground">Expected back (optional, your time)</span>
+          <Input type="datetime-local" value={eta} onChange={(event) => setEta(event.target.value)} className="h-10" />
+        </label>
+        {eta ? (
+          <Button type="button" variant="ghost" className="h-10" onClick={() => setEta("")}>
+            Clear time
+          </Button>
+        ) : null}
+        <Button type="button" className="h-10" disabled={!changed || saving} onClick={() => void save()}>
+          {saving ? <Spinner /> : null}
+          Save
+        </Button>
+      </div>
+      <p className="m-0 text-[12px] text-subtle-foreground">
+        {live ? "Maintenance mode is on. " : null}
+        <Link href="/maintenance" className="underline underline-offset-2 hover:text-foreground">
+          See the page
+        </Link>{" "}
+        {live ? "as everyone else does." : "(only works while maintenance mode is on)."}
+      </p>
+    </div>
   )
 }

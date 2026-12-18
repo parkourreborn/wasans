@@ -18,6 +18,7 @@ export type AuditAction =
   | "trial_version_unbumped"
   | "trial_reordered"
   | "feature_flag_changed"
+  | "maintenance_settings_changed"
   | "player_permission_changed"
   | "player_submission_banned"
   | "player_submission_unbanned"

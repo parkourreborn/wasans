@@ -35,6 +35,7 @@ export const ADMIN_ACTIONS = [
   "combo_category_created",
   "combo_category_updated",
   "feature_flag_changed",
+  "maintenance_settings_changed",
   "player_permission_changed",
   "player_submission_banned",
   "player_submission_unbanned",
@@ -219,6 +220,8 @@ export function describeLog(row: LogRow): { tag: string; tone: "error" | "good" 
       return { tag: "Unban", tone: "good", text: `${who} lifted ${str(d.target_player_name) ?? "a player"}’s submission ban`, meta: null }
     case "feature_flag_changed":
       return { tag: "Switch", tone: "admin", text: `${who} turned ${d.enabled ? "on" : "off"} ${flagName(str(d.key))}`, meta: null }
+    case "maintenance_settings_changed":
+      return { tag: "Switch", tone: "admin", text: `${who} changed the maintenance message`, meta: str(d.message) }
     case "trial_created":
       return { tag: "Trial", tone: "admin", text: `${who} added ${str(d.trial_name) ?? row.entity_uuid}`, meta: "Counts toward scores in 7 days" }
     case "trial_retired":
@@ -311,6 +314,7 @@ const FLAG_NAMES: Record<string, string> = {
   combo_submissions_enabled: "combo submissions",
   moderation_enabled: "moderation",
   require_roblox_link: "the Roblox link requirement",
+  maintenance_mode: "maintenance mode",
 }
 
 export function flagName(key: string | null) {

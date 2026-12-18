@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | "validation_error"
   | "internal_error"
   | "wr_ping_required"
+  | "maintenance"
 
 type JsonResponseOptions = {
   headers?: HeadersInit

@@ -1,8 +1,9 @@
 import "server-only"
 
-export type FeatureFlagKey = "submissions_enabled" | "moderation_enabled" | "combo_submissions_enabled" | "require_roblox_link"
+export type FeatureFlagKey = "submissions_enabled" | "moderation_enabled" | "combo_submissions_enabled" | "require_roblox_link" | "maintenance_mode"
 
 export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = [
+  "maintenance_mode",
   "submissions_enabled",
   "moderation_enabled",
   "combo_submissions_enabled",
@@ -12,12 +13,14 @@ export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] = [
 // What a flag reads as when its row (or the table) is missing. Kill
 // switches fail open so a missing row can't take the site down; a
 // requirement fails closed (off) so a missing row can't lock every player
-// out of something.
+// out of something. Maintenance mode is off unless its row says otherwise,
+// for the same reason: a missing row must never freeze the site.
 const FEATURE_FLAG_DEFAULTS: Record<FeatureFlagKey, boolean> = {
   submissions_enabled: true,
   moderation_enabled: true,
   combo_submissions_enabled: true,
   require_roblox_link: false,
+  maintenance_mode: false,
 }
 
 export function getFeatureFlagDefault(key: FeatureFlagKey) {

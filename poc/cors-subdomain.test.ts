@@ -18,34 +18,34 @@ function preflight(origin: string) {
   }))
 }
 
-test("the exact app hosts get credentialed CORS", () => {
+test("the exact app hosts get credentialed CORS", async () => {
   for (const origin of [
     "https://wasans.tully.sh",
     "https://parkourreborn.com",
     "https://www.parkourreborn.com",
   ]) {
-    const response = preflight(origin)
+    const response = await preflight(origin)
     assert.equal(response.status, 204, origin)
     assert.equal(response.headers.get("access-control-allow-origin"), origin)
     assert.equal(response.headers.get("access-control-allow-credentials"), "true")
   }
 })
 
-test("arbitrary sibling subdomains are now refused (the F-01 hole)", () => {
+test("arbitrary sibling subdomains are now refused (the F-01 hole)", async () => {
   for (const origin of [
     "https://anything-at-all.tully.sh",
     "https://some.deep.sub.parkourreborn.com",
     "https://assets.wasans.tully.sh", // public R2 bucket host
     "https://evil.tully.sh",
   ]) {
-    assert.equal(preflight(origin).status, 403, origin)
+    assert.equal((await preflight(origin)).status, 403, origin)
   }
 })
 
-test("unrelated sites stay refused", () => {
-  assert.equal(preflight("https://evil.example").status, 403)
+test("unrelated sites stay refused", async () => {
+  assert.equal((await preflight("https://evil.example")).status, 403)
 })
 
-test("localhost is still allowed for local development", () => {
-  assert.equal(preflight("http://localhost:3000").status, 204)
+test("localhost is still allowed for local development", async () => {
+  assert.equal((await preflight("http://localhost:3000")).status, 204)
 })

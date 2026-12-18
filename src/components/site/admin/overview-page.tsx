@@ -49,6 +49,7 @@ const FLAG_HELP: Record<string, string> = {
   combo_submissions_enabled: "Players can submit combos",
   moderation_enabled: "Moderators can approve and deny",
   require_roblox_link: "A linked Roblox account is needed to submit",
+  maintenance_mode: "Everyone but owners sees the maintenance page",
 }
 
 const STATS: Array<{ key: keyof Counts; label: string }> = [
@@ -181,8 +182,11 @@ function Health({ overview, now }: { overview: Overview; now: number }) {
     sub: FLAG_HELP[flag.key] ?? "",
     state: flag.enabled ? "On" : "Off",
     // Turning a kill switch off is worth noticing; the Roblox requirement
-    // being off is the normal state.
-    tone: flag.enabled ? "good" : flag.key === "require_roblox_link" ? "off" : "warn",
+    // and maintenance mode being off is the normal state.
+    tone:
+      flag.key === "maintenance_mode"
+        ? flag.enabled ? "warn" : "off"
+        : flag.enabled ? "good" : flag.key === "require_roblox_link" ? "off" : "warn",
   }))
 
   rows.push({
