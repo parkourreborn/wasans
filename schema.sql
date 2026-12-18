@@ -26,6 +26,7 @@ DROP TABLE IF EXISTS players;
 DROP TABLE IF EXISTS trials;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS feature_flags;
+DROP TABLE IF EXISTS site_settings;
 DROP TABLE IF EXISTS game_versions;
 DROP TABLE IF EXISTS api_idempotency_keys;
 DROP TABLE IF EXISTS api_rate_limits;
@@ -553,7 +554,17 @@ INSERT OR IGNORE INTO feature_flags (key, enabled, updated_at) VALUES
   ('submissions_enabled', 1, CAST(strftime('%s', 'now') AS INTEGER)),
   ('moderation_enabled', 1, CAST(strftime('%s', 'now') AS INTEGER)),
   ('combo_submissions_enabled', 1, CAST(strftime('%s', 'now') AS INTEGER)),
-  ('require_roblox_link', 0, CAST(strftime('%s', 'now') AS INTEGER));
+  ('require_roblox_link', 0, CAST(strftime('%s', 'now') AS INTEGER)),
+  ('maintenance_mode', 0, CAST(strftime('%s', 'now') AS INTEGER));
+
+-- Site settings that aren't on/off switches, as key/value text: the
+-- maintenance page's message and expected-back time.
+CREATE TABLE site_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT,
+  updated_at INTEGER NOT NULL,
+  updated_by TEXT
+);
 
 -- v2 API: rotating refresh tokens for JWT auth
 CREATE TABLE refresh_tokens (
