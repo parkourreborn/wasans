@@ -49,6 +49,7 @@ export const plats = {
   "Gale": 8.25,
   "Grip": 17,
   "Thread": 14,
+  "Turbine": 21.5,
   "Needle": 13,
   "Umbrel": 23,
   "Depot": 19.5,
