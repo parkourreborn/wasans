@@ -146,9 +146,8 @@ export const DENY_REASONS: Record<RunKind, readonly string[]> = {
   trial: [
     "Banned glitch used",
     "Autoparkour or autotransition used",
-    "The clip doesn't show the whole run and the final time",
+    "The clip doesn't show the whole run",
     "Timer, username or build number isn't visible",
-    "Hudzell pain line isn't visible",
     "The time entered doesn't match the video",
     "An overlay covers the footage",
     "Practice mode",

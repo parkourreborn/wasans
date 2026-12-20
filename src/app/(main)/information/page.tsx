@@ -82,7 +82,7 @@ const faq: Array<{ question: string; answer: React.ReactNode }> = [
     question: "Where are the rules for runs and clips?",
     answer: (
       <>
-        On the <TextLink href="/rules">Rules</TextLink> page, along with the FAQ about glitches, video quality, and hudzell pain.
+        On the <TextLink href="/rules">Rules</TextLink> page, along with the FAQ about glitches and video quality.
       </>
     ),
   },

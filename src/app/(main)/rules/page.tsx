@@ -83,12 +83,7 @@ const sections: RuleSection[] = [
     summary: "What your clip has to show for the run to count.",
     rules: [
       {
-        text: (
-          <>
-            The clip must include the entire run, along with the actual time after exiting the trial. Didn&apos;t beat your PB?
-            See <TextLink href="#faq-hudzell">hudzell pain</TextLink>.
-          </>
-        ),
+        text: "The clip must include the entire run.",
       },
       {
         text: "The clip must clearly show:",
@@ -192,38 +187,6 @@ const faq: Array<{ id: string; question: string; answer: React.ReactNode }> = [
       </p>
     ),
   },
-  {
-    id: "faq-hudzell",
-    question: "I didn't beat my PB. How do I show my actual time?",
-    answer: (
-      <div className="flex flex-col gap-4">
-        <p>
-          The actual time after exiting the trial isn&apos;t shown when you don&apos;t beat your PB. Open the developer console (F9)
-          and search for{" "}
-          <code className="num rounded-sm bg-surface-3 px-1.5 py-0.5 text-[13px] text-foreground">
-            hudzell&apos;s great pain reduced your time by (time)
-          </code>
-          . Subtract that from your timer time, then round to three decimals.
-        </p>
-        <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2">
-          {[
-            { label: "Positive pain", sum: "6.974 − 0.0004292 = 6.9735708" },
-            { label: "Negative pain (yes, it can go negative)", sum: "6.974 − (−0.0004292) = 6.9744292" },
-          ].map((example) => (
-            <div key={example.label} className="flex flex-col gap-1.5 bg-surface p-3">
-              <span className="label-caps text-[13px] text-subtle-foreground">{example.label}</span>
-              <span className="num text-[13px] text-muted-foreground">{example.sum}</span>
-              <span className="num text-[15px] font-semibold text-foreground">→ 6.974</span>
-            </div>
-          ))}
-        </div>
-        <p>
-          Don&apos;t stress about the math. Just have both the timer time and the hudzell pain clearly visible in the clip and the
-          score moderator will confirm the time. The Submit page can do the subtraction for you (&quot;Time not shown?&quot;).
-        </p>
-      </div>
-    ),
-  },
 ]
 
 const navItems = [
@@ -262,7 +225,7 @@ export default function RulesPage() {
           <div className="flex items-center bg-surface-2 px-4 py-3">
             <span className="label-caps text-[14px] text-primary">Too many rules? The short version</span>
           </div>
-          {["Show your final time after you finish.", "Have proper video quality."].map((item, index) => (
+          {["Show the whole run with the timer visible.", "Have proper video quality."].map((item, index) => (
             <div key={item} className="flex items-center gap-3 bg-surface px-4 py-3">
               <span className="font-display text-[28px] font-extrabold leading-none text-subtle-foreground">{index + 1}</span>
               <span className="text-[15px]">{item}</span>

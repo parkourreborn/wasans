@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { CalculatorIcon, CheckIcon, LinkIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react"
+import { CheckIcon, LinkIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react"
 import { apiV2 } from "@/lib/api"
 import type { AuthSessionUser } from "@/lib/auth-session"
 import { isVideoFile, uploadVideoFile, validateVideoFile, VIDEO_FILE_ACCEPT } from "@/lib/direct-upload"
 import { formatDelta, formatScore, formatTime } from "@/lib/format"
-import { calculateFinalTime, formatThousandths } from "@/lib/hudzell-time"
 import { refreshRunCaches } from "@/lib/moderation"
 import { takeRunFiles } from "@/lib/pending-run-files"
 import { estimateScore } from "@/lib/score-estimate"
@@ -31,7 +30,6 @@ import type { WorldRecordsResponse } from "@/components/site/trials-index"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "sonner"
 
@@ -537,7 +535,7 @@ function RulesReminder() {
         Before you submit
       </summary>
       <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
-        <li>The clip shows the whole run and the final time after you exit the trial.</li>
+        <li>The clip shows the whole run.</li>
         <li>The timer, your username and the build number are visible.</li>
         <li>No overlays over the footage (handcams and keyboard overlays are fine).</li>
         <li>No autoparkour, autotransition, practice mode or banned glitches.</li>
@@ -772,12 +770,9 @@ function RunCard({
           {trialError ? <p className="text-[13px] text-destructive">{trialError}</p> : null}
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label htmlFor={fieldId("time")} className="label-caps text-[13px] text-subtle-foreground">
-              Time
-            </Label>
-            <HudzellHelper disabled={busy} onUse={(value) => onChange((current) => ({ ...current, time: value }))} />
-          </div>
+          <Label htmlFor={fieldId("time")} className="label-caps text-[13px] text-subtle-foreground">
+            Time
+          </Label>
           <Input
             id={fieldId("time")}
             inputMode="decimal"
@@ -873,87 +868,6 @@ function RunCard({
         )
       ) : null}
     </section>
-  )
-}
-
-// When a run doesn't beat the in-game PB, the game never shows its final
-// time; players read the timer and the "hudzell's great pain" console line
-// (F9) and subtract. Rounds the same way the rules FAQ describes.
-function HudzellHelper({ disabled, onUse }: { disabled: boolean; onUse: (time: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const [finish, setFinish] = useState("")
-  const [pain, setPain] = useState("")
-  const { final } = calculateFinalTime(finish, pain)
-  const result = final !== null && final > 0 ? formatThousandths(final) : null
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        disabled={disabled}
-        className="inline-flex items-center gap-1 text-[12px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-      >
-        <CalculatorIcon className="size-3.5" aria-hidden />
-        Time not shown?
-      </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-80 flex-col gap-3 rounded-lg border border-line-strong bg-surface-2 p-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          If the run didn&apos;t beat your in-game PB, the final time isn&apos;t shown. Take the timer reading, then subtract the
-          value from the &ldquo;hudzell&apos;s great pain&rdquo; line in the console (F9).
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hudzell-finish" className="text-xs text-muted-foreground">
-              Timer
-            </Label>
-            <Input
-              id="hudzell-finish"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.000"
-              value={finish}
-              onChange={(event) => {
-                if (/^\d*(\.\d{0,9})?$/.test(event.target.value)) setFinish(event.target.value)
-              }}
-              className="num h-9"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hudzell-pain" className="text-xs text-muted-foreground">
-              Hudzell pain
-            </Label>
-            <Input
-              id="hudzell-pain"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.000"
-              value={pain}
-              onChange={(event) => {
-                if (/^-?\d*(\.\d{0,9})?$/.test(event.target.value)) setPain(event.target.value)
-              }}
-              className="num h-9"
-            />
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-          <span className="text-sm text-muted-foreground">
-            Final time <span className="num text-[16px] font-semibold text-foreground">{result ?? "—"}</span>
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!result}
-            onClick={() => {
-              if (!result) return
-              onUse(result)
-              setOpen(false)
-            }}
-          >
-            Use this time
-          </Button>
-        </div>
-        <p className="text-xs text-subtle-foreground">The timer rounds down and the pain rounds to the nearest thousandth.</p>
-      </PopoverContent>
-    </Popover>
   )
 }
 
