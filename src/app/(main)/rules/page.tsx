@@ -46,6 +46,7 @@ const sections: RuleSection[] = [
         ),
       },
       { text: "Using autoparkour or autotransition is prohibited and automatically invalidates the run." },
+      { text: "You must have all abilties unlocked." },
       { text: "No autoclickers or macros." },
       { text: "Practice mode is not allowed." },
     ],
