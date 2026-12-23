@@ -45,7 +45,7 @@ export const plats = {
   "Sawdust": 16.5,
   "Ascension": 12,
   "Concrete Canyon": 32.5,
-  "Faith": 15,
+  "Faith": 17,
   "Gale": 8.25,
   "Grip": 17,
   "Thread": 14,
