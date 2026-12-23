@@ -1,5 +1,3 @@
-import { trials, type TrialName } from "@/lib/trials"
-
 // URL-friendly trial names: "Neon Bold" <-> "neon-bold".
 export function trialSlug(name: string) {
   return name
@@ -8,7 +6,7 @@ export function trialSlug(name: string) {
     .replace(/^-+|-+$/g, "")
 }
 
-export function trialFromSlug(slug: string): TrialName | null {
+export function trialFromSlug(slug: string, trials: readonly string[]): string | null {
   const normalized = slug.toLowerCase()
   return trials.find((trial) => trialSlug(trial) === normalized) ?? null
 }

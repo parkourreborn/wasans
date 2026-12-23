@@ -1,11 +1,11 @@
 import "server-only"
-import { trials } from "@/lib/trials"
+import { listTrialNames } from "@/lib/server/repositories/trial-repository"
 import { getTrialScoreDistributions } from "@/lib/server/analytics/trial-distribution"
 
 export async function getSiteWideAnalyticsOverview(db: D1Database) {
   const [playerStats, trialDistributions, improvers7d, improvers30d, approvedSubmissions7d] = await Promise.all([
     getPlayerScoreStats(db),
-    getTrialScoreDistributions(db, null, trials),
+    listTrialNames(db).then((names) => getTrialScoreDistributions(db, null, names)),
     getBiggestImprovers(db, 7),
     getBiggestImprovers(db, 30),
     getRecentApprovedSubmissionCount(db, 7),

@@ -1,4 +1,4 @@
-import { trials, type TrialName } from "@/lib/trials"
+import type { TrialName } from "@/lib/trials"
 
 // Client-side checks for the submit form. The server is the authority;
 // these mirror its rules so problems show up next to the field instead of
@@ -23,19 +23,17 @@ function normalize(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
-// Longest names first, so a name that contains another is matched whole.
-const trialsByLength = [...trials].sort((a, b) => b.length - a.length)
-
 // Reads the trial and time out of a video's file name when they're in it,
 // e.g. "Neon Bold 24.512.mp4" or "glass_12.345_pb.mov". Only numbers with a
 // decimal point (or comma) count as times, so dates and resolutions in the name
 // ("2026-10-07", "1080p") aren't mistaken for one.
-export function parseRunFilename(filename: string): { trialName?: TrialName; time?: string } {
+export function parseRunFilename(filename: string, trials: readonly TrialName[]): { trialName?: TrialName; time?: string } {
   const base = filename.replace(/\.[a-z0-9]{2,4}$/i, "")
   const result: { trialName?: TrialName; time?: string } = {}
 
   const flat = normalize(base)
-  result.trialName = trialsByLength.find((trial) => flat.includes(normalize(trial)))
+  // Longest names first, so a name that contains another is matched whole.
+  result.trialName = [...trials].sort((a, b) => b.length - a.length).find((trial) => flat.includes(normalize(trial)))
 
   // A comma counts as the decimal point too ("24,512"), as some recorders
   // and locales write it.

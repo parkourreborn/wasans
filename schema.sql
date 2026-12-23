@@ -112,34 +112,42 @@ CREATE TABLE trials (
   version INTEGER NOT NULL DEFAULT 1,
   version_changed_at INTEGER,
   removed_at INTEGER,
-  sort_order INTEGER NOT NULL DEFAULT 0
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  -- Score thresholds in seconds, set on /admin/trials: a run scores 0 at
+  -- bronze and 0.3 at platinum. A trial missing either scores nothing.
+  platinum_time REAL,
+  bronze_time REAL
 );
 
-INSERT OR IGNORE INTO trials (name, status, added_at, version, sort_order) VALUES
-  ('Crystal', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 0),
-  ('Genesis', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 1),
-  ('Glass', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 2),
-  ('Riser', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 3),
-  ('Solar', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 4),
-  ('Vestibule', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 5),
-  ('Celsius', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 6),
-  ('Circulation', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 7),
-  ('Flow', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 8),
-  ('Martyr', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 9),
-  ('Neon Bold', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 10),
-  ('Sawdust', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 11),
-  ('Ascension', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 12),
-  ('Faith', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 13),
-  ('Gale', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 14),
-  ('Grip', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 15),
-  ('Thread', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 16),
-  ('Umbrel', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 17),
-  ('Depot', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 18),
-  ('Flame', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 19),
-  ('Ironsing', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 20),
-  ('Monoxide', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 21),
-  ('Rust Belt', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 22),
-  ('Wisp', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 23);
+INSERT OR IGNORE INTO trials (name, status, added_at, version, sort_order, platinum_time, bronze_time) VALUES
+  ('Crystal', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 0, 10.5, 25),
+  ('Genesis', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 1, 12.5, 70),
+  ('Glass', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 2, 12.5, 30),
+  ('Riser', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 3, 10.75, 25),
+  ('Solar', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 4, 18, 40),
+  ('Vestibule', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 5, 10.5, 24),
+  ('Celsius', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 6, 12, 25),
+  ('Circulation', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 7, 14, 35),
+  ('Flow', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 8, 16.5, 32),
+  ('Martyr', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 9, 12.5, 35),
+  ('Neon Bold', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 10, 25, 40),
+  ('Sawdust', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 11, 16.5, 40),
+  ('Ascension', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 12, 12, 25),
+  ('Faith', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 13, 17, 30),
+  ('Gale', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 14, 8.25, 15),
+  ('Grip', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 15, 17, 35),
+  ('Thread', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 16, 14, 25),
+  ('Umbrel', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 17, 23, 35),
+  ('Depot', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 18, 19.5, 50),
+  ('Flame', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 19, 13.5, 30),
+  ('Ironsing', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 20, 17.5, 29),
+  ('Monoxide', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 21, 14.5, 27),
+  ('Rust Belt', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 22, 18.5, 35),
+  ('Wisp', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 23, 13, 22),
+  ('Needle', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 24, 13, 30),
+  ('Cardinal', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 25, 20, 250),
+  ('Concrete Canyon', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 26, 32.5, 90),
+  ('Turbine', 'active', CAST(strftime('%s', 'now') AS INTEGER) - 31536000, 1, 27, 21.5, 32);
 
 -- Submissions
 CREATE TABLE submissions (

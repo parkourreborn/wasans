@@ -93,7 +93,7 @@ export function AnalyticsPage() {
   }
 
   const trials = (analytics?.trials ?? []).map((trial) => deriveTrial(trial, now))
-  const trialParam = trialFromSlug(searchParams.get("trial") ?? "")
+  const trialParam = trialFromSlug(searchParams.get("trial") ?? "", trials.map((trial) => trial.trial_name))
   const selected =
     trials.find((trial) => trial.trial_name === trialParam) ?? [...trials].sort((a, b) => b.count - a.count)[0] ?? null
 

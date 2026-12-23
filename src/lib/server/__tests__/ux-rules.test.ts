@@ -43,10 +43,10 @@ test("moderation notifications only fire for meaningful changes", () => {
 })
 
 test("score calculation behaves as expected for WR-based scoring", () => {
-  assert.equal(calculateScore(10.5, 9, "Crystal"), 1)
-  assert.equal(calculateScore(10.5, 25, "Crystal"), 0)
-  assert.ok(calculateScore(10.5, 20, "Crystal") > 0)
-  assert.ok(calculateScore(10.5, 20, "Crystal") < 0.2)
+  assert.equal(calculateScore(10.5, 9, { platinum: 10.5, bronze: 25 }), 1)
+  assert.equal(calculateScore(10.5, 25, { platinum: 10.5, bronze: 25 }), 0)
+  assert.ok(calculateScore(10.5, 20, { platinum: 10.5, bronze: 25 }) > 0)
+  assert.ok(calculateScore(10.5, 20, { platinum: 10.5, bronze: 25 }) < 0.2)
 })
 
 test("moderation normalization handles legacy and malformed values", () => {

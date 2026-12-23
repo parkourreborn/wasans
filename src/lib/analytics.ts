@@ -75,6 +75,8 @@ export type TrialSummary = {
   status: "active" | "removed"
   version: number
   added_at: number
+  platinum_time: number | null
+  bronze_time: number | null
   wr: { time: number; player_uuid: string; player_name: string; date: number } | null
   // Every current PB on the trial, fastest first (deactivated players left
   // out, as on the leaderboards).

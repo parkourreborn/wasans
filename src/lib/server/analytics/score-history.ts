@@ -13,12 +13,13 @@ import "server-only"
 //    trial's WR -- usually a drop, occasionally a rise if a faster time is
 //    deleted. No submission of the player's own to link to.
 //  - "trial_lifecycle": the daily grace-period sweep re-derived scores.
+//  - "trial_times_changed": an owner changed a trial's platinum or bronze.
 //  - "manual_refresh": an owner (or the player themselves) triggered a full
 //    recompute.
 //  - "backfill": a historical-reconciliation row with no specific single
 //    cause (see backfill.ts) -- distinct from the `source` column below,
 //    which tracks whether backfill *wrote* the row, not why the score moved.
-export type ScoreHistoryReason = "pb" | "wr_gained" | "wr_affected" | "trial_lifecycle" | "manual_refresh" | "backfill"
+export type ScoreHistoryReason = "pb" | "wr_gained" | "wr_affected" | "trial_lifecycle" | "trial_times_changed" | "manual_refresh" | "backfill"
 
 // Whether live tracking or the backfill job wrote this row. Kept separate
 // from `reason` because backfilled rows can carry the same reason values

@@ -1,5 +1,5 @@
-import calculateScore from "@/lib/calc-score"
-import type { TrialName } from "@/lib/trials"
+import { scoreOnTrial } from "@/lib/calc-score"
+import type { ThresholdMap } from "@/lib/trials"
 
 type Pb = { trial_name: string; time: number | string }
 type RecordTime = { trial_name: string; time: number | string }
@@ -11,18 +11,18 @@ type RecordTime = { trial_name: string; time: number | string }
 // trials with a record stands in.
 // A trial's score for a time, against the current records. A time faster
 // than the record would be the new record, so it scores 1.
-export function trialScorer(records: readonly RecordTime[]) {
+export function trialScorer(records: readonly RecordTime[], thresholds: ThresholdMap) {
   const wrByTrial = new Map(records.map((record) => [record.trial_name, Number(record.time)]))
   return (trial: string, time: number) => {
     const wr = wrByTrial.get(trial)
     if (!wr || !Number.isFinite(time) || time <= 0) return 0
-    return time < wr ? 1 : calculateScore(wr, time, trial as TrialName)
+    return time < wr ? 1 : (scoreOnTrial(thresholds, trial, wr, time) ?? 0)
   }
 }
 
 // How many trials a player's score is averaged over (see estimateScore).
-export function countedTrials(pbs: readonly Pb[], records: readonly RecordTime[], currentScore: number) {
-  const score = trialScorer(records)
+export function countedTrials(pbs: readonly Pb[], records: readonly RecordTime[], thresholds: ThresholdMap, currentScore: number) {
+  const score = trialScorer(records, thresholds)
   const sum = pbs.reduce((total, pb) => total + score(pb.trial_name, Number(pb.time)), 0)
   const derived = currentScore > 0.01 ? Math.round(sum / currentScore) : 0
   return derived >= 1 && derived <= 80 ? derived : Math.max(records.length, 1)
@@ -31,13 +31,14 @@ export function countedTrials(pbs: readonly Pb[], records: readonly RecordTime[]
 export function estimateScore(
   pbs: readonly Pb[],
   records: readonly RecordTime[],
+  thresholds: ThresholdMap,
   currentScore: number,
   changes: ReadonlyArray<{ trial: string; time: number }>
 ) {
   const wrByTrial = new Map(records.map((record) => [record.trial_name, Number(record.time)]))
   const trialScore = (trial: string, time: number) => {
     const wr = wrByTrial.get(trial)
-    return wr ? calculateScore(wr, time, trial as TrialName) : 0
+    return wr ? (scoreOnTrial(thresholds, trial, wr, time) ?? 0) : 0
   }
   const pbByTrial = new Map(pbs.map((pb) => [pb.trial_name, Number(pb.time)]))
   const sum = pbs.reduce((total, pb) => total + trialScore(pb.trial_name, Number(pb.time)), 0)

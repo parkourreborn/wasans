@@ -17,6 +17,7 @@ export type AuditAction =
   | "trial_version_bumped"
   | "trial_version_unbumped"
   | "trial_reordered"
+  | "trial_times_changed"
   | "feature_flag_changed"
   | "maintenance_settings_changed"
   | "player_permission_changed"

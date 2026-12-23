@@ -1,9 +1,9 @@
 import "server-only"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { getPlayerByUuid, getPlayerPosition } from "@/lib/server/repositories/player-repository"
 import { getCountedTrialCount, listTrialLifecycles } from "@/lib/server/repositories/trial-repository"
 import { canAcceptNewSubmissions } from "@/lib/server/trial-lifecycle"
-import type { TrialName } from "@/lib/trials"
+import { thresholdMap } from "@/lib/trials"
 
 // "Biggest gains" on a player's own profile: the trials where they're
 // furthest behind the players ranked around them. For each trial that still
@@ -71,6 +71,7 @@ export async function getPlayerGains(db: D1Database, playerUuid: string): Promis
   ])
   const [trialCount, lifecycles] = await Promise.all([getCountedTrialCount(db, now), listTrialLifecycles(db)])
 
+  const thresholds = thresholdMap(lifecycles)
   const peerCount = Number((peerCountResult.results?.[0] as { count?: number } | undefined)?.count ?? 0)
   const rank = Number((rankResult.results?.[0] as { rank?: number } | undefined)?.rank ?? 1)
   const wrByTrial = new Map((wrResult.results as Array<{ trial_name: string; time: number }>).map((row) => [row.trial_name, Number(row.time)]))
@@ -90,7 +91,7 @@ export async function getPlayerGains(db: D1Database, playerUuid: string): Promis
       if (!canAcceptNewSubmissions(trial)) continue
       const wr = wrByTrial.get(trial.name)
       if (!wr) continue
-      const scoreOf = (time: number) => calculateScore(wr, time, trial.name as TrialName)
+      const scoreOf = (time: number) => scoreOnTrial(thresholds, trial.name, wr, time) ?? 0
 
       const times = peerPbs.get(trial.name) ?? []
       const scores = [...times.map(scoreOf), ...Array(Math.max(0, peerCount - times.length)).fill(0)]

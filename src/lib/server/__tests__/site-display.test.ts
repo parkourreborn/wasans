@@ -2,7 +2,6 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { TIERS, nextTier, tierForScore } from "@/lib/tiers"
 import { trialFromSlug, trialHref, trialSlug } from "@/lib/trial-slug"
-import { trials } from "@/lib/trials"
 import { formatAge, formatDelta, formatScore, formatTime } from "@/lib/format"
 
 test("tiers start exactly at their threshold, like the Discord roles", () => {
@@ -45,13 +44,14 @@ test("nextTier reports the tier above and the score it takes", () => {
 })
 
 test("every trial survives a slug round trip", () => {
+  const trials = ["Glass", "Neon Bold", "Rust Belt", "Concrete Canyon"]
   for (const trial of trials) {
-    assert.equal(trialFromSlug(trialSlug(trial)), trial)
+    assert.equal(trialFromSlug(trialSlug(trial), trials), trial)
   }
   assert.equal(trialSlug("Neon Bold"), "neon-bold")
   assert.equal(trialSlug("Rust Belt"), "rust-belt")
-  assert.equal(trialFromSlug("NEON-BOLD"), "Neon Bold")
-  assert.equal(trialFromSlug("not-a-trial"), null)
+  assert.equal(trialFromSlug("NEON-BOLD", trials), "Neon Bold")
+  assert.equal(trialFromSlug("not-a-trial", trials), null)
   assert.equal(trialHref("Rust Belt"), "/trials/rust-belt")
 })
 

@@ -35,7 +35,7 @@ export function HomeShowcase() {
   const { breaks, loading: recordsLoading } = useRecordTimeline()
   const { players, total, loading: playersLoading } = useTopPlayers(8)
   const approved = useApprovedRunCount()
-  const { orderedTrialNames, removedTrials } = useTrialOrder()
+  const { orderedTrialNames, removedTrials, loading: trialsLoading } = useTrialOrder()
   const { giveaway, prize } = useUpForGrabs()
   const recent = thisWeek(breaks, now)
   const shown = recent.length > 0 ? recent.slice(0, 4) : breaks.slice(0, 4)
@@ -43,7 +43,7 @@ export function HomeShowcase() {
   const stats = [
     { label: "Players", value: total },
     { label: "Runs approved", value: approved },
-    { label: "Trials", value: orderedTrialNames.filter((trial) => !removedTrials.has(trial)).length },
+    { label: "Trials", value: trialsLoading ? null : orderedTrialNames.filter((trial) => !removedTrials.has(trial)).length },
     { label: "WRs this week", value: recordsLoading ? null : recent.length, gold: true },
   ]
 

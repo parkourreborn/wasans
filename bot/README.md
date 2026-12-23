@@ -469,10 +469,11 @@ Commands defer straight away, then make as few round trips as they can:
 There is no per-user rate limit on cards any more. The
 `CARD_RATE_LIMIT_USER*` variables are no longer read.
 
-The trial score formula and its thresholds (`src/scoring.js`) are copied from
-the site, because the Pi only checks out `bot/`. When a trial is added or
-rebalanced in `src/lib/trials.ts`, update them here too. A trial missing from
-the table shows no score rather than a wrong one.
+The trial score formula (`src/scoring.js`) is copied from the site, because the
+Pi only checks out `bot/`. The platinum and bronze times it uses come from the
+site (`/v2/trials`) with the trial list, so trials added or rebalanced on
+`/admin/trials` reach the bot within a few minutes, with no redeploy. A trial
+without both times shows no score rather than a wrong one.
 
 [resvg]: https://github.com/yisibl/resvg-js
 

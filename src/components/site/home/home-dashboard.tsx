@@ -3,12 +3,12 @@
 import Link from "next/link"
 import { apiV2 } from "@/lib/api"
 import type { AuthSessionUser } from "@/lib/auth-session"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { formatCount, formatRelative, formatScore, formatTime } from "@/lib/format"
 import { countedTrials } from "@/lib/score-estimate"
 import { nextTier, tierForScore } from "@/lib/tiers"
 import { trialHref } from "@/lib/trial-slug"
-import { plats, type TrialName } from "@/lib/trials"
+import type { ThresholdMap } from "@/lib/trials"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { useNow } from "@/hooks/use-now"
@@ -40,14 +40,14 @@ type Target = { trial: string; from: number | null; goal: number; gain: number }
 
 // Where a little time is worth the most score: 2% off each PB, or
 // platinum on a trial with no time yet (worth 0 until then).
-function bestTargets(pbs: Pb[], records: Array<{ trial_name: string; time: number }>, openTrials: string[], score: number): Target[] {
+function bestTargets(pbs: Pb[], records: Array<{ trial_name: string; time: number }>, openTrials: string[], thresholds: ThresholdMap, score: number): Target[] {
   const wrs = new Map(records.map((record) => [record.trial_name, Number(record.time)]))
   const mine = new Map(pbs.map((pb) => [pb.trial_name, Number(pb.time)]))
-  const count = countedTrials(pbs, records, score)
+  const count = countedTrials(pbs, records, thresholds, score)
   const trialScore = (trial: string, time: number) => {
     const wr = wrs.get(trial)
     if (!wr) return 0
-    return time <= wr ? 1 : calculateScore(wr, time, trial as TrialName)
+    return time <= wr ? 1 : (scoreOnTrial(thresholds, trial, wr, time) ?? 0)
   }
 
   const targets: Target[] = []
@@ -56,7 +56,7 @@ function bestTargets(pbs: Pb[], records: Array<{ trial_name: string; time: numbe
     if (!wr) continue
     const pb = mine.get(trial)
     if (pb === undefined) {
-      const goal = plats[trial as TrialName]
+      const goal = thresholds.get(trial)?.platinum
       if (goal) targets.push({ trial, from: null, goal, gain: trialScore(trial, goal) / count })
       continue
     }
@@ -77,7 +77,7 @@ export function HomeDashboard({ user }: { user: AuthSessionUser }) {
   const { records } = useWorldRecords()
   const { breaks, loading: recordsLoading } = useRecordTimeline()
   const { players, total, loading: playersLoading } = useTopPlayers(5)
-  const { orderedTrialNames, removedTrials } = useTrialOrder()
+  const { orderedTrialNames, thresholds, removedTrials, loading: trialsLoading } = useTrialOrder()
   const { giveaway, prize } = useUpForGrabs()
 
   const player = playerData?.data?.player
@@ -88,7 +88,7 @@ export function HomeDashboard({ user }: { user: AuthSessionUser }) {
   const openTrials = orderedTrialNames.filter((trial) => !removedTrials.has(trial))
   const wrsHeld = records.filter((record) => record.player_uuid === user.uuid).length
   const progress = next ? Math.min(1, Math.max(0, (score - tier.min) / (next.tier.min - tier.min))) : 1
-  const targets = bestTargets(pbs, records, openTrials, score)
+  const targets = bestTargets(pbs, records, openTrials, thresholds, score)
   const runs = player?.recent_submissions ?? []
   const recent = thisWeek(breaks, now)
   const mySubmissions = `/submissions/trials?player_uuid=${encodeURIComponent(user.uuid)}`
@@ -144,7 +144,7 @@ export function HomeDashboard({ user }: { user: AuthSessionUser }) {
             )}
             <dl className="m-0 mt-1.5 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-line bg-line">
               {[
-                { label: "PBs", value: playerLoading ? null : `${pbs.filter((pb) => openTrials.includes(pb.trial_name as TrialName)).length}/${openTrials.length}` },
+                { label: "PBs", value: playerLoading || trialsLoading ? null : `${pbs.filter((pb) => openTrials.includes(pb.trial_name)).length}/${openTrials.length}` },
                 { label: "Pending", value: pendingData ? formatCount(pendingData.meta?.count ?? 0) : null },
                 { label: "WRs held", value: records.length ? formatCount(wrsHeld) : null },
               ].map((stat) => (

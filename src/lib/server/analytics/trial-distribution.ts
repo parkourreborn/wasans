@@ -1,6 +1,7 @@
 import "server-only"
 import calculateScore from "@/lib/calc-score"
 import { TrialName } from "@/lib/trials"
+import { getTrialThresholds } from "@/lib/server/repositories/trial-repository"
 
 export type TrialDistributionPoint = {
   trial_name: TrialName
@@ -31,10 +32,10 @@ export async function getTrialScoreDistributions(
   }
 
   const placeholders = trialNames.map(() => "?").join(",")
-  const [wrResult, pbResult] = await db.batch([
+  const [[wrResult, pbResult], thresholds] = await Promise.all([db.batch([
     db.prepare(`SELECT trial_name, time FROM wrs WHERE trial_name IN (${placeholders})`).bind(...trialNames),
     db.prepare(`SELECT player_uuid, trial_name, time FROM pbs WHERE trial_name IN (${placeholders})`).bind(...trialNames),
-  ])
+  ]), getTrialThresholds(db)])
 
   const wrByTrial = new Map(((wrResult.results || []) as WrRow[]).map((row) => [row.trial_name, Number(row.time)]))
   const pbRowsByTrial = new Map<string, Array<{ player_uuid: string; time: number }>>()
@@ -51,16 +52,18 @@ export async function getTrialScoreDistributions(
     const wr = wrByTrial.get(trialName)
     const pbRows = pbRowsByTrial.get(trialName) ?? []
 
-    if (!wr || !Number.isFinite(wr) || wr <= 0 || pbRows.length === 0) {
+    const times = thresholds.get(trialName)
+
+    if (!times || !wr || !Number.isFinite(wr) || wr <= 0 || pbRows.length === 0) {
       continue
     }
 
-    const scores = pbRows.map((row) => calculateScore(wr, row.time, trialName))
+    const scores = pbRows.map((row) => calculateScore(wr, row.time, times))
     const mean = average(scores)
     const stddev = populationStdDev(scores, mean)
 
     const myRow = playerUuid ? pbRows.find((row) => row.player_uuid === playerUuid) : undefined
-    const myScore = myRow ? calculateScore(wr, myRow.time, trialName) : null
+    const myScore = myRow ? calculateScore(wr, myRow.time, times) : null
 
     const percentile =
       myScore == null

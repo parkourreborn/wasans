@@ -123,7 +123,7 @@ function trialView(trial, highlightUuid) {
                     date: entry.date,
                     isWr: Boolean(wr?.submission_uuid && wr.submission_uuid === entry.submission_uuid),
                     gap: wrTime ? time - wrTime : null,
-                    score: wrTime ? trialScore(wrTime, time, trial.name) : null,
+                    score: wrTime ? trialScore(wrTime, time, trial) : null,
                     highlighted: Boolean(highlightUuid) && entry.player_uuid === highlightUuid,
                 };
             });

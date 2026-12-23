@@ -1,5 +1,5 @@
 import { HISTORY_START } from "@/lib/history-start"
-import { bronze, plats, type TrialName } from "@/lib/trials"
+import type { ThresholdMap } from "@/lib/trials"
 import { tierForScore } from "@/lib/tiers"
 
 // Shapes the profile reads, and what it works out from them.
@@ -39,7 +39,7 @@ export type ProfilePlayer = {
 
 export type ScoreEvent = {
   score: number
-  reason: "pb" | "wr_gained" | "wr_affected" | "trial_lifecycle" | "manual_refresh" | "backfill"
+  reason: "pb" | "wr_gained" | "wr_affected" | "trial_lifecycle" | "trial_times_changed" | "manual_refresh" | "backfill"
   recorded_at: number
   trial_name: string | null
   submission_uuid: string | null
@@ -76,12 +76,12 @@ export const MEDALS: Record<Medal, { label: string; fill: string; ring?: string;
   unplayed: { label: "Not played", fill: "transparent", ring: "inset 0 0 0 1px #3a3a3a", order: 4 },
 }
 
-export function medalFor(trial: string, time: number | null, holdsWr: boolean): Medal {
+export function medalFor(thresholds: ThresholdMap, trial: string, time: number | null, holdsWr: boolean): Medal {
   if (time === null) return "unplayed"
   if (holdsWr) return "wr"
-  const name = trial as TrialName
-  if (plats[name] !== undefined && time <= plats[name]) return "platinum"
-  if (bronze[name] !== undefined && time <= bronze[name]) return "bronze"
+  const times = thresholds.get(trial)
+  if (times && time <= times.platinum) return "platinum"
+  if (times && time <= times.bronze) return "bronze"
   return "none"
 }
 
@@ -156,6 +156,8 @@ export function activityFor(events: readonly ScoreEvent[], lost: readonly Record
       feed.push({ kind: "wr", at: event.recorded_at, trial: event.trial_name, submission_uuid: event.submission_uuid, text: "Took the world record on", delta })
     } else if (event.reason === "wr_affected" && event.trial_name && delta !== null && Math.abs(delta) >= 0.001) {
       feed.push({ kind: "affected", at: event.recorded_at, trial: event.trial_name, submission_uuid: null, text: "A new world record changed the score on", delta })
+    } else if (event.reason === "trial_times_changed" && event.trial_name && delta !== null && Math.abs(delta) >= 0.001) {
+      feed.push({ kind: "trial", at: event.recorded_at, trial: event.trial_name, submission_uuid: null, text: "New platinum or bronze time on", delta })
     } else if (event.reason === "trial_lifecycle" && delta !== null && Math.abs(delta) >= 0.001) {
       feed.push({ kind: "trial", at: event.recorded_at, trial: event.trial_name, submission_uuid: null, text: event.trial_name ? "Trial list changed:" : "The trial list changed", delta })
     }

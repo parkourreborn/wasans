@@ -1,9 +1,10 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { formatWaiting } from "@/lib/format"
 import { canDeleteRun, canModerateKind, composeDenyNote } from "@/lib/moderation"
 import { estimateScore } from "@/lib/score-estimate"
+import { thresholdMap } from "@/lib/trials"
 
 test("deny notes join the picked reasons and the moderator's words", () => {
   assert.equal(composeDenyNote(["Banned glitch used", "Practice mode"], ""), "Banned glitch used. Practice mode.")
@@ -23,6 +24,14 @@ test("moderation permissions match the server's tiers", () => {
   assert.equal(canDeleteRun("combo", 2, false), false)
 })
 
+const thresholds = thresholdMap([
+  { name: "Glass", platinum_time: 12.5, bronze_time: 30 },
+  { name: "Riser", platinum_time: 10.75, bronze_time: 25 },
+  { name: "Gale", platinum_time: 8.25, bronze_time: 15 },
+  { name: "Crystal", platinum_time: 10.5, bronze_time: 25 },
+])
+const calculateScore = (wr: number, time: number, trial: string) => scoreOnTrial(thresholds, trial, wr, time)!
+
 const records = [
   { trial_name: "Glass", time: 10.873 },
   { trial_name: "Riser", time: 9.214 },
@@ -37,7 +46,7 @@ test("the score estimate works out the trial count from the current score", () =
   ]
   const sum = calculateScore(10.873, 11.5, "Glass") + calculateScore(9.214, 10, "Riser")
   const score = Number((sum / 4).toFixed(3))
-  const estimate = estimateScore(pbs, records, score, [{ trial: "Glass", time: 11.2 }])
+  const estimate = estimateScore(pbs, records, thresholds, score, [{ trial: "Glass", time: 11.2 }])
   const expectedGain = (calculateScore(10.873, 11.2, "Glass") - calculateScore(10.873, 11.5, "Glass")) / 4
   assert.ok(Math.abs(estimate.after - estimate.before - expectedGain) < 1e-9)
   assert.deepEqual([...estimate.perTrial.keys()], ["Glass"])
@@ -46,23 +55,23 @@ test("the score estimate works out the trial count from the current score", () =
 test("the score estimate ignores times that don't beat the PB and caps a new WR at 1", () => {
   const pbs = [{ trial_name: "Glass", time: 11.5 }]
   const score = Number((calculateScore(10.873, 11.5, "Glass") / 4).toFixed(3))
-  const slower = estimateScore(pbs, records, score, [{ trial: "Glass", time: 11.9 }])
+  const slower = estimateScore(pbs, records, thresholds, score, [{ trial: "Glass", time: 11.9 }])
   assert.equal(slower.after, slower.before)
 
-  const record = estimateScore(pbs, records, score, [{ trial: "Glass", time: 10.5 }])
+  const record = estimateScore(pbs, records, thresholds, score, [{ trial: "Glass", time: 10.5 }])
   assert.equal(record.perTrial.get("Glass")?.after, 1)
 
   // Two runs on one trial: only the faster one counts.
-  const both = estimateScore(pbs, records, score, [
+  const both = estimateScore(pbs, records, thresholds, score, [
     { trial: "Glass", time: 11.3 },
     { trial: "Glass", time: 11.1 },
   ])
-  const single = estimateScore(pbs, records, score, [{ trial: "Glass", time: 11.1 }])
+  const single = estimateScore(pbs, records, thresholds, score, [{ trial: "Glass", time: 11.1 }])
   assert.equal(both.after, single.after)
 })
 
 test("a first score falls back to the number of trials with a record", () => {
-  const estimate = estimateScore([], records, 0, [{ trial: "Gale", time: 7.5 }])
+  const estimate = estimateScore([], records, thresholds, 0, [{ trial: "Gale", time: 7.5 }])
   assert.ok(Math.abs(estimate.after - calculateScore(7.016, 7.5, "Gale") / records.length) < 1e-9)
 })
 

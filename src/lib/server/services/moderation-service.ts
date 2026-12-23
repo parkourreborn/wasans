@@ -1,6 +1,6 @@
 import "server-only"
-import calculateScore from "@/lib/calc-score"
-import type { TrialName } from "@/lib/trials"
+import { scoreOnTrial } from "@/lib/calc-score"
+import type { ThresholdMap, TrialName } from "@/lib/trials"
 import { runOriginalKeys } from "@/lib/wr-archive"
 import type { AuthUser } from "@/lib/server/auth"
 import { canDeleteTrialSubmission, canModerate, PERMISSION_JUNIOR_MODERATOR } from "@/lib/server/auth"
@@ -11,7 +11,7 @@ import { refreshPlayerScore, refreshScoresForTrial, type HistoryOverride } from 
 import { refreshPlayerPbs } from "@/lib/server/pbs"
 import { listCurrentVersionWrs, refreshWorldRecords, wouldBeAnnouncedWr, type CurrentVersionWrRow } from "@/lib/server/wrs"
 import { checkTrialWrPrizeCandidates } from "@/lib/server/prize-candidate-checker"
-import { getCountedTrialCount } from "@/lib/server/repositories/trial-repository"
+import { getCountedTrialCount, getTrialThresholds } from "@/lib/server/repositories/trial-repository"
 import { averageScoreChangeForWrChange, RANKED_PLAYER_MIN_SCORE } from "@/lib/server/average-score-change"
 import {
   deleteBotThread,
@@ -64,6 +64,7 @@ function scoreFromPbs(
   pbs: ScorePbRow[],
   wrs: Map<TrialName, number>,
   trialCount: number,
+  thresholds: ThresholdMap,
   wrTrial?: TrialName
 ) {
   if (trialCount <= 0) {
@@ -91,7 +92,7 @@ function scoreFromPbs(
       continue
     }
 
-    total += calculateScore(wr, time, trial)
+    total += scoreOnTrial(thresholds, trial, wr, time) ?? 0
   }
 
   return Number((total / Math.max(trialCount, 1)).toFixed(3))
@@ -262,11 +263,11 @@ async function calculateAverageScoreChangeForWrChange(
   oldWr: number | null,
   newWr: number
 ) {
-  const trial = trialName as TrialName
   const now = Math.floor(Date.now() / 1000)
 
-  const [trialCount, pbResult] = await Promise.all([
+  const [trialCount, allThresholds, pbResult] = await Promise.all([
     getCountedTrialCount(db, now),
+    getTrialThresholds(db),
     db.prepare(
       `SELECT pbs.time AS time
        FROM pbs
@@ -278,8 +279,11 @@ async function calculateAverageScoreChangeForWrChange(
       .all<{ time: number }>(),
   ])
 
+  const thresholds = allThresholds.get(trialName)
+  if (!thresholds) return 0
+
   return averageScoreChangeForWrChange({
-    trial,
+    thresholds,
     oldWr,
     newWr,
     trialCount,
@@ -454,16 +458,17 @@ export async function patchSubmission(
         )
       }
 
-      const [[previousWrResult, oldPbResult, previousPbResult], trialCount] = await Promise.all([
+      const [[previousWrResult, oldPbResult, previousPbResult], trialCount, thresholds] = await Promise.all([
         db.batch(wrAndPbStatements),
         getCountedTrialCount(db, Math.floor(Date.now() / 1000)),
+        getTrialThresholds(db),
       ])
 
       const previousWrRows = (previousWrResult.results || []) as PreviousWrRow[]
       const oldPbRows = (oldPbResult.results || []) as ScorePbRow[]
       const previousWrRow = previousWrRows.find((row) => row.trial_name === submission.trial_name) ?? null
       const beforeWrTimes = new Map<TrialName, number>(previousWrRows.map((row) => [row.trial_name, Number(row.time)] as const))
-      const beforeScore = scoreFromPbs(oldPbRows, beforeWrTimes, trialCount)
+      const beforeScore = scoreFromPbs(oldPbRows, beforeWrTimes, trialCount, thresholds)
 
       const previousPbRow = (previousPbResult?.results?.[0] as { time: number } | undefined) ?? null
 
@@ -531,6 +536,7 @@ export async function patchSubmission(
             withSubmittedPb(oldPbRows, updatedSubmission.trial_name, updatedTime),
             afterWrTimes,
             trialCount,
+            thresholds,
             submissionIsWr ? (updatedSubmission.trial_name as TrialName) : undefined
           )
         : Number(updatedSubmission.player_score)

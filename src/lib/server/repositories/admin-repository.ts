@@ -13,6 +13,7 @@ const DAY = 86400
 export async function listAdminTrials(db: D1Database) {
   const { results } = await db.prepare(
     `SELECT trials.name, trials.status, trials.added_at, trials.version, trials.version_changed_at, trials.removed_at, trials.sort_order,
+            trials.platinum_time, trials.bronze_time,
             (SELECT COUNT(*) FROM pbs WHERE pbs.trial_name = trials.name) AS pb_count,
             wrs.time AS wr_time, wrs.player_name AS wr_player_name, wrs.submission_uuid AS wr_submission_uuid
      FROM trials
@@ -26,6 +27,8 @@ export async function listAdminTrials(db: D1Database) {
     version_changed_at: number | null
     removed_at: number | null
     sort_order: number
+    platinum_time: number | null
+    bronze_time: number | null
     pb_count: number
     wr_time: number | null
     wr_player_name: string | null

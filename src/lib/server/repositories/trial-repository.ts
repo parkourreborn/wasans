@@ -1,12 +1,36 @@
 import "server-only"
-import { trials as knownTrialNames } from "@/lib/trials"
+import { trialSlug } from "@/lib/trial-slug"
+import { normalizeTrialName, thresholdMap, thresholdProblem, trialNameProblem, type ThresholdMap, type TrialThresholds } from "@/lib/trials"
+import { buildAuditLogStatement, type AuditActor } from "@/lib/server/audit"
 import { TRIAL_GRACE_PERIOD_SECONDS, type TrialLifecycle } from "@/lib/server/trial-lifecycle"
 
-export type TrialLifecycleRow = TrialLifecycle & { name: string; sort_order: number }
+export type TrialLifecycleRow = TrialLifecycle & {
+  name: string
+  sort_order: number
+  platinum_time: number | null
+  bronze_time: number | null
+}
+
+export const TRIAL_TIMES_SQL = `SELECT name, platinum_time, bronze_time FROM trials`
+
+// Every trial's platinum and bronze time, for calculateScore.
+export async function getTrialThresholds(db: D1Database): Promise<ThresholdMap> {
+  const { results } = await db.prepare(TRIAL_TIMES_SQL).all<{ name: string; platinum_time: number | null; bronze_time: number | null }>()
+  return thresholdMap(results || [])
+}
+
+export async function listTrialNames(db: D1Database): Promise<string[]> {
+  const { results } = await db.prepare(`SELECT name FROM trials ORDER BY sort_order ASC, name ASC`).all<{ name: string }>()
+  return (results || []).map((row) => row.name)
+}
+
+export async function trialExists(db: D1Database, trialName: string): Promise<boolean> {
+  return (await db.prepare(`SELECT 1 AS found FROM trials WHERE name = ?`).bind(trialName).first()) !== null
+}
 
 export async function getTrialLifecycle(db: D1Database, trialName: string): Promise<TrialLifecycleRow | null> {
   return db.prepare(
-    `SELECT name, status, added_at, version, version_changed_at, removed_at, sort_order
+    `SELECT name, status, added_at, version, version_changed_at, removed_at, sort_order, platinum_time, bronze_time
      FROM trials
      WHERE name = ?`
   )
@@ -35,7 +59,7 @@ export async function getCountedTrialCount(db: D1Database, nowSeconds: number): 
 
 export async function listTrialLifecycles(db: D1Database): Promise<TrialLifecycleRow[]> {
   const { results } = await db.prepare(
-    `SELECT name, status, added_at, version, version_changed_at, removed_at, sort_order
+    `SELECT name, status, added_at, version, version_changed_at, removed_at, sort_order, platinum_time, bronze_time
      FROM trials
      ORDER BY sort_order ASC, name ASC`
   ).all<TrialLifecycleRow>()
@@ -43,14 +67,14 @@ export async function listTrialLifecycles(db: D1Database): Promise<TrialLifecycl
   return results || []
 }
 
-// Slim public view for pages that only need display order (calculator,
-// compare, trials, submissions) — status is the one lifecycle field it
-// carries, so removed trials can be labelled as retired; the rest stay out.
-export type TrialOrderRow = { name: string; sort_order: number; status: "active" | "removed" }
+// Slim public view: the display order, the times scores are built on, and
+// status, so removed trials can be labelled as retired. The other lifecycle
+// fields stay out.
+export type TrialOrderRow = Pick<TrialLifecycleRow, "name" | "sort_order" | "status" | "platinum_time" | "bronze_time">
 
 export async function listPublicTrialOrder(db: D1Database): Promise<TrialOrderRow[]> {
   const { results } = await db.prepare(
-    `SELECT name, sort_order, status
+    `SELECT name, sort_order, status, platinum_time, bronze_time
      FROM trials
      ORDER BY sort_order ASC, name ASC`
   ).all<TrialOrderRow>()
@@ -59,7 +83,7 @@ export async function listPublicTrialOrder(db: D1Database): Promise<TrialOrderRo
 }
 
 export class TrialLifecycleError extends Error {
-  code: "unknown_trial" | "already_exists" | "not_found" | "not_active" | "not_removed" | "not_bumped"
+  code: "invalid" | "already_exists" | "not_found" | "not_active" | "not_removed" | "not_bumped"
 
   constructor(message: string, code: TrialLifecycleError["code"]) {
     super(message)
@@ -67,33 +91,78 @@ export class TrialLifecycleError extends Error {
   }
 }
 
-// Registers lifecycle tracking for a trial and starts its "just added" grace
-// clock. The name must already be one of the hardcoded trial names in
-// src/lib/trials.ts (that's where its bronze/platinum score thresholds live)
-// — this only starts the timer, it can't invent a brand new scored trial by
-// itself, since there'd be no threshold data for calculateScore to use.
-export async function createTrial(db: D1Database, trialName: string, nowSeconds: number) {
-  if (!knownTrialNames.includes(trialName as (typeof knownTrialNames)[number])) {
+// Adds a trial and starts its "just added" grace clock. Returns the name as
+// stored.
+export async function createTrial(
+  db: D1Database,
+  input: { name: string } & TrialThresholds,
+  nowSeconds: number
+): Promise<string> {
+  const name = normalizeTrialName(input.name)
+  const problem = trialNameProblem(name) ?? thresholdProblem(input.platinum, input.bronze)
+  if (problem) {
+    throw new TrialLifecycleError(problem, "invalid")
+  }
+
+  // Compared by slug, so "Rust Belt", "rust belt" and "Rust-Belt" are the
+  // same trial: they'd share one page.
+  const existing = (await listTrialLifecycles(db)).find((trial) => trialSlug(trial.name) === trialSlug(name))
+  if (existing) {
     throw new TrialLifecycleError(
-      `"${trialName}" isn't in src/lib/trials.ts yet — add its name and score thresholds there and deploy before activating it.`,
-      "unknown_trial"
+      existing.status === "removed"
+        ? `"${existing.name}" already exists but is retired. Bring it back instead.`
+        : `Trial "${existing.name}" already exists.`,
+      "already_exists"
     )
   }
 
-  const existing = await getTrialLifecycle(db, trialName)
-  if (existing) {
-    throw new TrialLifecycleError(`Trial "${trialName}" already exists.`, "already_exists")
+  // New trials are appended to the end of the display order.
+  await db.prepare(
+    `INSERT INTO trials (name, status, added_at, version, sort_order, platinum_time, bronze_time)
+     SELECT ?, 'active', ?, 1, COALESCE(MAX(sort_order), -1) + 1, ?, ? FROM trials`
+  )
+    .bind(name, nowSeconds, input.platinum, input.bronze)
+    .run()
+
+  return name
+}
+
+// Changes a trial's platinum and bronze times. The old ones are kept in the
+// audit log, written in the same transaction so a change can never go
+// unrecorded. Returns whether anything changed; scores are the caller's job.
+export async function updateTrialThresholds(
+  db: D1Database,
+  trialName: string,
+  next: TrialThresholds,
+  actor: AuditActor
+): Promise<boolean> {
+  const problem = thresholdProblem(next.platinum, next.bronze)
+  if (problem) {
+    throw new TrialLifecycleError(problem, "invalid")
   }
 
-  // New trials are appended to the end of the display order.
-  const maxOrderRow = await db.prepare(`SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM trials`).first<{ max_order: number }>()
-  const nextSortOrder = Number(maxOrderRow?.max_order ?? -1) + 1
+  const existing = await getTrialLifecycle(db, trialName)
+  if (!existing) {
+    throw new TrialLifecycleError(`Trial "${trialName}" was not found.`, "not_found")
+  }
+  if (existing.platinum_time === next.platinum && existing.bronze_time === next.bronze) {
+    return false
+  }
 
-  await db.prepare(
-    `INSERT INTO trials (name, status, added_at, version, sort_order) VALUES (?, 'active', ?, 1, ?)`
-  )
-    .bind(trialName, nowSeconds, nextSortOrder)
-    .run()
+  await db.batch([
+    db.prepare(`UPDATE trials SET platinum_time = ?, bronze_time = ? WHERE name = ?`).bind(next.platinum, next.bronze, trialName),
+    buildAuditLogStatement(db, "trial_times_changed", "trial", trialName, {
+      actor,
+      details: {
+        trial_name: trialName,
+        old_platinum: existing.platinum_time,
+        new_platinum: next.platinum,
+        old_bronze: existing.bronze_time,
+        new_bronze: next.bronze,
+      },
+    }),
+  ])
+  return true
 }
 
 export async function retireTrial(db: D1Database, trialName: string, nowSeconds: number) {

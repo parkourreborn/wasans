@@ -24,7 +24,7 @@ import {
   type BarRow,
   type Marker,
 } from "./charts"
-import { formatPct, formatSeconds, scoreFor, standing, type DerivedTrial } from "./analytics-data"
+import { formatPct, formatSeconds, scoreFor, standing, thresholdsOf, type DerivedTrial } from "./analytics-data"
 
 export type Overlay = { uuid: string; name: string; color: string; pbs: ReadonlyMap<string, number> }
 export type Unit = "time" | "score"
@@ -285,7 +285,7 @@ export function TrialDeepDive({
   const info = detail.data?.data?.trial_name === trial.trial_name ? detail.data.data : undefined
 
   const wr = trial.wr?.time ?? null
-  const toScore = (time: number) => scoreFor(trial.trial_name, wr, time)
+  const toScore = (time: number) => scoreFor(thresholdsOf(trial), wr, time)
   const baseTimes = population === "runs" && info ? info.run_times : trial.times
   const values = unit === "time" ? baseTimes : baseTimes.map(toScore)
   const format = unit === "time" ? (value: number) => value.toFixed(value >= 100 ? 1 : 2) : (value: number) => value.toFixed(2)
@@ -507,7 +507,7 @@ function Standing({ overlay, trial }: { overlay: Overlay; trial: DerivedTrial })
       </span>
       {wr != null ? (
         <span className="text-muted-foreground">
-          <span className="num">+{(time - wr).toFixed(3)}s</span> off the WR, worth <span className="num">{formatScore(scoreFor(trial.trial_name, wr, time))}</span>
+          <span className="num">+{(time - wr).toFixed(3)}s</span> off the WR, worth <span className="num">{formatScore(scoreFor(thresholdsOf(trial), wr, time))}</span>
         </span>
       ) : null}
       {nextCut ? (

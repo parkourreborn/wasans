@@ -131,7 +131,7 @@ export async function execute(interaction) {
         return {
             label: trial.name,
             value: pb ? formatTime(pb.time) : null,
-            score: pb && wrTime ? formatScore(trialScore(wrTime, pb.time, trial.name)) : '—',
+            score: pb && wrTime ? formatScore(trialScore(wrTime, pb.time, trial)) : '—',
             isWr: Boolean(pb && records.uuids.has(pb.submission_uuid)),
             uuid: pb?.submission_uuid,
         };

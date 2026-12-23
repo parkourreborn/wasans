@@ -1,7 +1,7 @@
-// The trial list and its display order are admin-configurable on the site
+// The trials, their order and their platinum and bronze times are set on the site
 // (/v2/trials), so the bot reads them from there, the same way
 // comboCategories.js reads combo categories. FALLBACK_TRIALS is only used when
-// the API can't be reached at all.
+// the API can't be reached at all; those have no times, so they show no scores.
 
 import { apiGet, asArray } from './wasansApi.js';
 
@@ -15,7 +15,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 
 let cache = null;
 
-// Resolves to [{ name, retired }] in the site's order. Never rejects.
+// Resolves to [{ name, retired, platinum, bronze }] in the site's order. Never rejects.
 export async function getTrials() {
     if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) return cache.trials;
 
@@ -23,7 +23,12 @@ export async function getTrials() {
         const rows = asArray(await apiGet('trials', undefined, { ttlMs: 0 }));
         const trials = rows
             .filter((row) => row?.name)
-            .map((row) => ({ name: String(row.name), retired: row.status === 'removed' }));
+            .map((row) => ({
+                name: String(row.name),
+                retired: row.status === 'removed',
+                platinum: Number(row.platinum_time) || null,
+                bronze: Number(row.bronze_time) || null,
+            }));
 
         if (trials.length === 0) throw new Error('trials returned nothing');
 

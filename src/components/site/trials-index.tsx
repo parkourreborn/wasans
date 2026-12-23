@@ -3,10 +3,9 @@
 import { useMemo } from "react"
 import Link from "next/link"
 import { apiV2 } from "@/lib/api"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { daysBetween, formatAge, formatDate, formatDays, formatDelta, formatScore, formatTime } from "@/lib/format"
 import { trialHref } from "@/lib/trial-slug"
-import type { TrialName } from "@/lib/trials"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { useNow } from "@/hooks/use-now"
@@ -42,7 +41,7 @@ const gridSignedOut =
   "grid grid-cols-[minmax(0,1fr)_5.25rem] md:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1.6fr)_6rem] items-center"
 
 export function TrialsIndex() {
-  const { orderedTrialNames, removedTrials } = useTrialOrder()
+  const { orderedTrialNames, thresholds, removedTrials, loading: trialsLoading, error: trialsError, refetch: refetchTrials } = useTrialOrder()
   const { user } = useAuthSession()
   const records = useApi<WorldRecordsResponse>(apiV2("/records/world"))
   const mine = useApi<PlayerPbsResponse>(user ? `${apiV2(`/players/${encodeURIComponent(user.uuid)}`)}?include=pbs` : null)
@@ -65,12 +64,12 @@ export function TrialsIndex() {
           pb,
           retired: removedTrials.has(trial),
           gap: wrTime && pbTime ? pbTime - wrTime : null,
-          score: wrTime && pbTime ? calculateScore(wrTime, pbTime, trial as TrialName) : null,
+          score: wrTime && pbTime ? scoreOnTrial(thresholds, trial, wrTime, pbTime) : null,
         }
       })
       // Retired trials last; sort is stable, so each group keeps the admin order.
       .sort((a, b) => Number(a.retired) - Number(b.retired))
-  }, [orderedTrialNames, removedTrials, records.data, mine.data])
+  }, [orderedTrialNames, thresholds, removedTrials, records.data, mine.data])
 
   const activeCount = rows.filter((row) => !row.retired).length
   const withPb = rows.filter((row) => !row.retired && row.pb).length
@@ -109,7 +108,7 @@ export function TrialsIndex() {
             ) : null}
           </div>
 
-          {records.loading ? (
+          {records.loading || trialsLoading ? (
             <ul aria-label="Loading trials">
               {Array.from({ length: 12 }).map((_, index) => (
                 <li key={index} className="flex h-14 items-center gap-4 border-b border-[#1c1c1c] px-3">
@@ -119,10 +118,13 @@ export function TrialsIndex() {
                 </li>
               ))}
             </ul>
-          ) : records.error && !records.data ? (
+          ) : (records.error && !records.data) || (trialsError && rows.length === 0) ? (
             <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-              <p className="text-[15px] text-muted-foreground">Couldn&apos;t load world records. {records.error}</p>
-              <Button variant="outline" onClick={records.refetch}>
+              <p className="text-[15px] text-muted-foreground">Couldn&apos;t load world records. {records.error ?? trialsError}</p>
+              <Button variant="outline" onClick={() => {
+                  records.refetch()
+                  refetchTrials()
+                }}>
                 Try again
               </Button>
             </div>

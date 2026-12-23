@@ -1,8 +1,8 @@
 import "server-only"
-import calculateScore from "../calc-score"
-import { TrialName } from "../trials"
+import { scoreOnTrial } from "../calc-score"
+import { thresholdMap, type TrialName, type TrialTimesRow } from "../trials"
 import { getRoleForScore, getRoleIndex, syncDiscordMembersOnScoreChange } from "./notifications"
-import { getCountedTrialCount } from "@/lib/server/repositories/trial-repository"
+import { getCountedTrialCount, TRIAL_TIMES_SQL } from "@/lib/server/repositories/trial-repository"
 import { validSubmissionSql } from "@/lib/server/trial-lifecycle"
 import { checkRankupPrizeCandidates, checkScoreReachedPrizeCandidates } from "@/lib/server/prize-candidate-checker"
 import { recordScoreHistory, type ScoreHistoryReason } from "@/lib/server/analytics/score-history"
@@ -81,10 +81,10 @@ export async function refreshPlayerScores(
   const now = Math.floor(Date.now() / 1000)
   const placeholders = uniquePlayerUuids.map(() => "?").join(",")
   const fallbackValidSql = validSubmissionSql("submissions", "t")
-  // The 4 raw reads below are independent of each other, so they go in one
+  // The 5 raw reads below are independent of each other, so they go in one
   // D1 batch round trip; trialCount goes through trial-repository's own
   // query, so it's fired concurrently alongside the batch instead.
-  const [[wrResult, pbsResult, fallbackResult, currentScoresResult], trialCount] = await Promise.all([
+  const [[wrResult, pbsResult, fallbackResult, currentScoresResult, timesResult], trialCount] = await Promise.all([
     db.batch([
       db.prepare(`SELECT trial_name, time FROM wrs`),
       db.prepare(`SELECT player_uuid, trial_name, time FROM pbs WHERE player_uuid IN (${placeholders})`).bind(...uniquePlayerUuids),
@@ -98,6 +98,7 @@ export async function refreshPlayerScores(
          GROUP BY submissions.player_uuid, submissions.trial_name`
       ).bind(...uniquePlayerUuids, now, now, now),
       db.prepare(`SELECT uuid, score, player_name FROM players WHERE uuid IN (${placeholders})`).bind(...uniquePlayerUuids),
+      db.prepare(TRIAL_TIMES_SQL),
     ]),
     getCountedTrialCount(db, now),
   ])
@@ -108,6 +109,7 @@ export async function refreshPlayerScores(
   const currentScoresRows = (currentScoresResult.results || []) as PlayerScoreRow[]
 
   const wrs = new Map(wrRows.map((row) => [row.trial_name, Number(row.time)]))
+  const thresholds = thresholdMap((timesResult.results || []) as TrialTimesRow[])
   const pbsByPlayer = new Map<string, BestSubmissionRow[]>()
   const fallbackByPlayer = new Map<string, BestSubmissionRow[]>()
   const currentScoresByPlayer = new Map(currentScoresRows.map((row) => [row.uuid, Number(row.score)]))
@@ -143,7 +145,7 @@ export async function refreshPlayerScores(
           continue
         }
 
-        total += calculateScore(wr, time, best.trial_name)
+        total += scoreOnTrial(thresholds, best.trial_name, wr, time) ?? 0
       }
     }
 

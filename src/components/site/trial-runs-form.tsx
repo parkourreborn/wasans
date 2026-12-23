@@ -88,13 +88,13 @@ function isBlank(draft: RunDraft) {
 
 // Applies a chosen video to a run: checks it, previews it, and fills in the
 // trial and time from its name where the player hasn't yet.
-function withFile(draft: RunDraft, file: File): RunDraft {
+function withFile(draft: RunDraft, file: File, trials: readonly TrialName[]): RunDraft {
   if (draft.previewUrl) URL.revokeObjectURL(draft.previewUrl)
   const fileError = validateVideoFile(file)
   if (fileError) {
     return { ...draft, file: null, fileError, previewUrl: null }
   }
-  const parsed = parseRunFilename(file.name)
+  const parsed = parseRunFilename(file.name, trials)
   const trial = draft.trial || parsed.trialName || ""
   const time = draft.time || parsed.time || ""
   return {
@@ -133,7 +133,7 @@ function issuesFor(draft: RunDraft, pbs: Map<string, number>): Issues {
 }
 
 export function TrialRunsForm({ user, blocked }: { user: AuthSessionUser; blocked: boolean }) {
-  const { orderedTrialNames, removedTrials } = useTrialOrder()
+  const { orderedTrialNames, thresholds, removedTrials } = useTrialOrder()
   const openTrials = orderedTrialNames.filter((trial) => !removedTrials.has(trial))
   const { data: wrData } = useApi<WorldRecordsResponse>(apiV2("/records/world"))
   const playerUrl = apiV2(`/players/${encodeURIComponent(user.uuid)}?include=pbs`)
@@ -194,6 +194,7 @@ export function TrialRunsForm({ user, blocked }: { user: AuthSessionUser; blocke
   const estimate = estimateScore(
     pbList,
     records,
+    thresholds,
     score,
     drafts.flatMap((draft) => {
       const time = parseRunTime(draft.time)
@@ -229,7 +230,7 @@ export function TrialRunsForm({ user, blocked }: { user: AuthSessionUser; blocke
   const setFile = (id: string, file: File | null) => {
     forgetUpload(id)
     update(id, (draft) => {
-      if (file) return withFile(draft, file)
+      if (file) return withFile(draft, file, orderedTrialNames)
       if (draft.previewUrl) URL.revokeObjectURL(draft.previewUrl)
       return { ...draft, file: null, fileError: null, previewUrl: null, autoFilled: false }
     })
@@ -253,9 +254,9 @@ export function TrialRunsForm({ user, blocked }: { user: AuthSessionUser; blocke
       for (const file of videos) {
         const blankIndex = next.findIndex(isBlank)
         if (blankIndex >= 0) {
-          next[blankIndex] = withFile(next[blankIndex], file)
+          next[blankIndex] = withFile(next[blankIndex], file, orderedTrialNames)
         } else if (next.length < MAX_RUNS_PER_SUBMISSION) {
-          next.push(withFile(newDraft(), file))
+          next.push(withFile(newDraft(), file, orderedTrialNames))
         }
       }
       return next

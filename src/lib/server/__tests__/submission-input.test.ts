@@ -1,6 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { isMedalClipUrl, isYoutubeUrl, parseRunFilename, parseRunTime, TIME_DRAFT_PATTERN } from "@/lib/submission-input"
+import { isMedalClipUrl, isYoutubeUrl, parseRunFilename as parseFilename, parseRunTime, TIME_DRAFT_PATTERN } from "@/lib/submission-input"
+
+const trials = ["Glass", "Neon Bold", "Rust Belt", "Circulation", "Solar", "Riser"]
+const parseRunFilename = (name: string) => parseFilename(name, trials)
 
 test("file names give up their trial and time", () => {
   assert.deepEqual(parseRunFilename("Glass 12.345.mp4"), { trialName: "Glass", time: "12.345" })
@@ -8,6 +11,11 @@ test("file names give up their trial and time", () => {
   assert.deepEqual(parseRunFilename("RustBelt 18.912 pb.mkv"), { trialName: "Rust Belt", time: "18.912" })
   assert.deepEqual(parseRunFilename("circulation13.787.mp4"), { trialName: "Circulation", time: "13.787" })
   assert.deepEqual(parseRunFilename("neon_bold-24,5.mkv"), { trialName: "Neon Bold", time: "24.5" })
+})
+
+test("the longest matching trial name wins, whatever order the list is in", () => {
+  assert.equal(parseFilename("Rust Belt 18.9.mp4", ["Rust", "Rust Belt"]).trialName, "Rust Belt")
+  assert.equal(parseFilename("Rust Belt 18.9.mp4", []).trialName, undefined)
 })
 
 test("dates and resolutions are not times", () => {

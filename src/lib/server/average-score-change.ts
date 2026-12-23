@@ -1,5 +1,5 @@
 import calculateScore from "@/lib/calc-score"
-import type { TrialName } from "@/lib/trials"
+import type { TrialThresholds } from "@/lib/trials"
 
 // A player only counts towards the "average score change" line once they're
 // actually on the board. 0.3 is the platinum cut-off in calc-score, so anyone
@@ -20,13 +20,13 @@ export const RANKED_PLAYER_MIN_SCORE = 0.3
 // filtered out before we get here. A ~1s WR drop costs the runners it affects
 // at least 0.005, and that's the number the thread should be showing.
 export function averageScoreChangeForWrChange(options: {
-  trial: TrialName
+  thresholds: TrialThresholds
   oldWr: number | null
   newWr: number
   trialCount: number
   rankedPbTimes: number[]
 }) {
-  const { trial, oldWr, newWr, trialCount, rankedPbTimes } = options
+  const { thresholds, oldWr, newWr, trialCount, rankedPbTimes } = options
 
   if (trialCount <= 0 || !Number.isFinite(newWr) || newWr <= 0) {
     return 0
@@ -42,8 +42,8 @@ export function averageScoreChangeForWrChange(options: {
       continue
     }
 
-    const newScore = calculateScore(newWr, time, trial)
-    const oldScore = oldWr && oldWr > 0 ? calculateScore(oldWr, time, trial) : 0
+    const newScore = calculateScore(newWr, time, thresholds)
+    const oldScore = oldWr && oldWr > 0 ? calculateScore(oldWr, time, thresholds) : 0
     const delta = newScore - oldScore
 
     if (delta === 0) {

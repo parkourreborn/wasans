@@ -16,10 +16,7 @@ import { getSubmissionErrorMessage, getSubmissionErrorStatus } from "@/lib/submi
 import { formatSubmissionBanMessage } from "@/lib/submission-bans"
 import { bumpCacheGeneration, cacheKey, readThroughCache } from "@/lib/server/v2/cache"
 import { jsonOk, withV2Context } from "@/lib/server/v2/http"
-import { trials as knownTrials } from "@/lib/trials"
-
-const knownTrialNames = new Set<string>(knownTrials)
-const isKnownTrial = (name: string) => knownTrialNames.has(name)
+import { trialExists } from "@/lib/server/repositories/trial-repository"
 
 export const GET = withV2Context(async (ctx) => {
   const limited = await enforcePublicReadLimit(ctx.db, ctx.request, "v2:submissions:list", {
@@ -47,7 +44,7 @@ export const GET = withV2Context(async (ctx) => {
   // video_status / trial / page) are still cached.
   // A trial filter is cached only for trials the site knows about, so a
   // made-up name can't be used to write cache entries either.
-  const value = (search || trialSearch || (trial && !isKnownTrial(trial)))
+  const value = (search || trialSearch || (trial && !(await trialExists(ctx.db, trial))))
     ? await query()
     : (await readThroughCache(
         ctx.cache,

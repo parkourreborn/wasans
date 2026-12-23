@@ -1,6 +1,5 @@
 import "server-only"
 import { insertAuditLog } from "@/lib/server/audit"
-import { trials } from "@/lib/trials"
 import { generateShortId } from "@/lib/utils"
 import {
   createSubmission,
@@ -31,10 +30,6 @@ const allowedLinkHosts = ["medal.tv", "www.medal.tv"]
 // not a player filling in the form.
 const maxSubmissionsPerRequest = 32
 
-function isAllowedTrial(value: unknown): value is (typeof trials)[number] {
-  return typeof value === "string" && trials.includes(value as (typeof trials)[number])
-}
-
 function parseMedalLink(value: unknown) {
   if (typeof value !== "string" || value.trim() === "") {
     return null
@@ -56,7 +51,7 @@ function parseMedalLink(value: unknown) {
 
 type PreparedSubmission = {
   uuid: string
-  trialName: (typeof trials)[number]
+  trialName: string
   time: number
   trialVersion: number
   source: { type: "upload"; uploadId: string; objectKey: string } | { type: "medal"; url: string }
@@ -108,13 +103,9 @@ export async function createSubmissions(
     const rawTime = String(submission?.time ?? "")
     const time = Number(submission?.time)
 
-    if (!isAllowedTrial(trialName)) {
+    const trialLifecycle = typeof trialName === "string" ? trialLifecycleMap.get(trialName) : null
+    if (typeof trialName !== "string" || !trialLifecycle) {
       throw new Error(`Submission ${index + 1} has an invalid trial`)
-    }
-
-    const trialLifecycle = trialLifecycleMap.get(trialName)
-    if (!trialLifecycle) {
-      throw new Error(`Submission ${index + 1}'s trial isn't accepting submissions yet`)
     }
     if (!canAcceptNewSubmissions(trialLifecycle)) {
       throw new Error(`Submission ${index + 1}'s trial has been removed and no longer accepts submissions`)

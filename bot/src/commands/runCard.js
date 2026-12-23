@@ -8,6 +8,7 @@ import { renderSubmissionCard } from '../render/templates/submission.js';
 import { theme } from '../render/theme.js';
 import { resolveSubmissionUrl } from '../resolvers.js';
 import { tierForScore, trialScore } from '../scoring.js';
+import { resolveTrial } from '../trials.js';
 import { apiGet } from '../wasansApi.js';
 import { categoryLabels, getWorldRecords, toNumber } from './data.js';
 import { componentId, linkRow } from './session.js';
@@ -60,8 +61,9 @@ const VIDEO_PLACEHOLDER = { processing: 'Video processing', failed: 'Video faile
 
 async function trialCard(run) {
     const time = toNumber(run.time);
-    const [records, playerPayload, preview] = await Promise.all([
+    const [records, trial, playerPayload, preview] = await Promise.all([
         getWorldRecords(),
+        resolveTrial(run.trial_name),
         apiGet(`players/${encodeURIComponent(run.player_uuid)}`, { include: 'pbs' }).catch(() => null),
         run.video_status && run.video_status !== 'ready' ? null : fetchImageDataUri(runPreviewUrl(run.uuid)),
     ]);
@@ -73,7 +75,7 @@ async function trialCard(run) {
     const pb = (player?.pbs || []).find((entry) => entry.trial_name === run.trial_name) || null;
     const isWr = Boolean(wr && wr.submission_uuid === run.uuid);
     const isPb = Boolean(pb && pb.submission_uuid === run.uuid);
-    const score = wrTime && time ? trialScore(wrTime, time, run.trial_name) : null;
+    const score = wrTime && time ? trialScore(wrTime, time, trial) : null;
 
     const facts = [{ label: 'Trial score', value: formatScore(score), strong: true }];
 

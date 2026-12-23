@@ -8,7 +8,7 @@ import { apiV2 } from "@/lib/api"
 import calculateScore from "@/lib/calc-score"
 import { daysBetween, formatAge, formatCount, formatDate, formatDays, formatDelta, formatScore, formatTime } from "@/lib/format"
 import { trialSlug } from "@/lib/trial-slug"
-import { bronze, plats, type TrialName } from "@/lib/trials"
+import type { TrialName } from "@/lib/trials"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { useNow } from "@/hooks/use-now"
@@ -121,10 +121,11 @@ export function TrialPage({ trial }: { trial: TrialName }) {
   const page = pageFrom(searchParams.get("page"))
   const focusMe = searchParams.get("focus") === "me"
   const { user } = useAuthSession()
-  const { removedTrials } = useTrialOrder()
+  const { removedTrials, thresholds } = useTrialOrder()
   const settings = useSettings()
   const showThumbnails = !(settings?.disableSubmissionThumbnails ?? false)
   const retired = removedTrials.has(trial)
+  const times = thresholds.get(trial) ?? null
 
   const records = useApi<WorldRecordsResponse>(apiV2("/records/world"))
   const wr = records.data?.data?.find((record) => record.trial_name === trial) ?? null
@@ -142,8 +143,8 @@ export function TrialPage({ trial }: { trial: TrialName }) {
   const now = useNow()
 
   const scoreFor = useCallback(
-    (time: number) => (wrTime && time > 0 ? calculateScore(wrTime, time, trial) : null),
-    [wrTime, trial]
+    (time: number) => (wrTime && times && time > 0 ? calculateScore(wrTime, time, times) : null),
+    [wrTime, times]
   )
 
   const rows = useMemo(() => {
@@ -286,10 +287,10 @@ export function TrialPage({ trial }: { trial: TrialName }) {
                 </Stat>
               ) : null}
               <Stat label="Platinum">
-                <span className="num text-lg font-semibold text-tier-platinum sm:text-xl">{formatTime(plats[trial])}</span>
+                <span className="num text-lg font-semibold text-tier-platinum sm:text-xl">{formatTime(times?.platinum)}</span>
               </Stat>
               <Stat label="Bronze">
-                <span className="num text-lg font-semibold text-bronze sm:text-xl">{formatTime(bronze[trial])}</span>
+                <span className="num text-lg font-semibold text-bronze sm:text-xl">{formatTime(times?.bronze)}</span>
               </Stat>
               <Stat label="Runners">
                 <span className="num text-lg font-semibold sm:text-xl">{board.loading ? "…" : formatCount(total)}</span>

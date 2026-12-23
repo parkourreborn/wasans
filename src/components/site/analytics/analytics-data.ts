@@ -2,7 +2,7 @@
 
 import calculateScore from "@/lib/calc-score"
 import { mean, quantile, stddev, type TrialSummary } from "@/lib/analytics"
-import { bronze, plats, trials as knownTrials, type TrialName } from "@/lib/trials"
+import { thresholdMap, type TrialThresholds } from "@/lib/trials"
 
 // Per-trial numbers the /analytics page works out from a trial's PB times,
 // shared by the trials table, the comparisons and the deep dive.
@@ -30,25 +30,27 @@ export type DerivedTrial = TrialSummary & {
   bronze: number | null
 }
 
-export function isKnownTrial(name: string): name is TrialName {
-  return (knownTrials as readonly string[]).includes(name)
+// The trial's platinum and bronze, or null if it isn't scored.
+export function thresholdsOf(trial: TrialSummary): TrialThresholds | null {
+  return thresholdMap([{ name: trial.trial_name, platinum_time: trial.platinum_time, bronze_time: trial.bronze_time }]).get(trial.trial_name) ?? null
 }
 
-export function scoreFor(trial: string, wr: number | null | undefined, time: number) {
-  if (!wr || !isKnownTrial(trial) || !(time > 0)) return 0
-  return time < wr ? 1 : calculateScore(wr, time, trial)
+export function scoreFor(thresholds: TrialThresholds | null, wr: number | null | undefined, time: number) {
+  if (!wr || !thresholds || !(time > 0)) return 0
+  return time < wr ? 1 : calculateScore(wr, time, thresholds)
 }
 
 export function deriveTrial(summary: TrialSummary, now: number): DerivedTrial {
   const times = summary.times
   const wr = summary.wr?.time ?? null
-  const scores = times.map((time) => scoreFor(summary.trial_name, wr, time)).sort((a, b) => a - b)
+  const thresholds = thresholdsOf(summary)
+  const scores = times.map((time) => scoreFor(thresholds, wr, time)).sort((a, b) => a - b)
   const count = times.length
   const median = quantile(times, 0.5)
   const second = times[1] ?? null
   const tenth = times[9] ?? null
-  const plat = isKnownTrial(summary.trial_name) ? plats[summary.trial_name] : null
-  const bronzeTime = isKnownTrial(summary.trial_name) ? bronze[summary.trial_name] : null
+  const plat = thresholds?.platinum ?? null
+  const bronzeTime = thresholds?.bronze ?? null
 
   return {
     ...summary,

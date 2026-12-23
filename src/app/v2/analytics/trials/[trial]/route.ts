@@ -1,6 +1,6 @@
 import { jsonError } from "@/lib/server/http"
 import { parseAnalyticsRange } from "@/lib/analytics"
-import { trials } from "@/lib/trials"
+import { trialExists } from "@/lib/server/repositories/trial-repository"
 import { getTrialAnalytics } from "@/lib/server/analytics/trial-analytics"
 import { enforcePublicReadLimit } from "@/lib/server/services/rate-limit-service"
 import { cacheKey, readThroughCache } from "@/lib/server/v2/cache"
@@ -16,7 +16,7 @@ export const GET = withV2Params<{ trial: string }>(async (ctx, { trial }) => {
   if (limited) return limited
 
   const trialName = trial.trim()
-  if (!trials.includes(trialName as (typeof trials)[number])) {
+  if (!(await trialExists(ctx.db, trialName))) {
     return jsonError("Invalid trial", 400, { code: "validation_error", requestId: ctx.requestId })
   }
 

@@ -1,12 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { formatScore } from "@/lib/format"
 import { composeDenyNote, DENY_REASONS, MODERATOR_NOTE_MAX, type RunKind } from "@/lib/moderation"
 import { parseRunTime, TIME_DRAFT_PATTERN } from "@/lib/submission-input"
-import type { TrialName } from "@/lib/trials"
 import { cn } from "@/lib/utils"
+import { useTrialOrder } from "@/hooks/use-trial-order"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -316,7 +316,11 @@ function EditTimeForm({
   const [value, setValue] = useState(currentTime.toFixed(3))
   const parsed = parseRunTime(value)
   const changed = parsed !== null && parsed !== currentTime
-  const scoreOf = (time: number) => (wrTime ? formatScore(calculateScore(wrTime, time, trialName as TrialName)) : null)
+  const { thresholds } = useTrialOrder()
+  const scoreOf = (time: number) => {
+    const score = wrTime ? scoreOnTrial(thresholds, trialName, wrTime, time) : null
+    return score === null ? null : formatScore(score)
+  }
   const before = scoreOf(currentTime)
   const after = parsed !== null ? scoreOf(parsed) : null
 

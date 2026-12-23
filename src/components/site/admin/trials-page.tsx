@@ -6,8 +6,9 @@ import { toast } from "sonner"
 import { GripVerticalIcon, MoreHorizontalIcon, PlusIcon } from "lucide-react"
 import { apiV2 } from "@/lib/api"
 import { formatCount, formatDate, formatTime } from "@/lib/format"
-import { trialHref } from "@/lib/trial-slug"
-import { trials as knownTrials } from "@/lib/trials"
+import { parseRunTime, TIME_DRAFT_PATTERN } from "@/lib/submission-input"
+import { trialHref, trialSlug } from "@/lib/trial-slug"
+import { MAX_TRIAL_NAME_LENGTH, normalizeTrialName, thresholdProblem, trialNameProblem } from "@/lib/trials"
 import { cn } from "@/lib/utils"
 import { invalidateApi, setApiData, useApi } from "@/hooks/use-api"
 import { ConfirmDialog } from "@/components/site/moderation-dialogs"
@@ -37,7 +38,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { TrialCombobox } from "@/components/site/trial-combobox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 
 type TrialRow = {
@@ -48,6 +50,8 @@ type TrialRow = {
   version_changed_at: number | null
   removed_at: number | null
   sort_order: number
+  platinum_time: number | null
+  bronze_time: number | null
   pb_count: number
   wr_time: number | null
   wr_player_name: string | null
@@ -110,13 +114,13 @@ export function AdminTrialsPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<TrialRow | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const trials = data?.data ?? []
   const now = nowSeconds()
   const active = trials.filter((trial) => trial.status === "active").sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
   const retired = trials.filter((trial) => trial.status === "removed").sort((a, b) => (b.removed_at ?? 0) - (a.removed_at ?? 0))
   const pending = pendingChanges(trials, now)
-  const addable = knownTrials.filter((name) => !trials.some((trial) => trial.name === name))
 
   const run = async (path: string, done: string, key: string) => {
     setBusy(key)
@@ -161,9 +165,9 @@ export function AdminTrialsPage() {
   return (
     <AdminPage
       title="Trials"
-      description="Every change waits 7 days before it touches scores, and can be undone in that time. Drag rows to set the order the whole site uses."
+      description="Adding, retiring or changing a trial waits 7 days before it touches scores. New platinum and bronze times count straight away. Drag rows to set the order the whole site uses."
       actions={
-        <Button onClick={() => setAdding(true)} disabled={addable.length === 0} title={addable.length === 0 ? "Every trial in the code is already added" : undefined}>
+        <Button onClick={() => setAdding(true)} disabled={!data}>
           <PlusIcon className="size-4" strokeWidth={2.6} />
           Add trial
         </Button>
@@ -202,7 +206,7 @@ export function AdminTrialsPage() {
 
       {data ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left">
+          <table className="w-full min-w-[860px] border-collapse text-left">
             <thead>
               <tr className="label-caps h-9 border-b border-line text-[13px] text-subtle-foreground">
                 <th className="w-8 font-semibold" aria-label="Reorder" />
@@ -210,6 +214,8 @@ export function AdminTrialsPage() {
                 <th className="font-semibold">Trial</th>
                 <th className="w-28 font-semibold">Status</th>
                 <th className="w-48 font-semibold">Version</th>
+                <th className="w-20 text-right font-semibold">Platinum</th>
+                <th className="w-20 text-right font-semibold">Bronze</th>
                 <th className="w-20 text-right font-semibold">PBs</th>
                 <th className="w-40 text-right font-semibold">WR</th>
                 <th className="w-12" aria-label="Actions" />
@@ -248,6 +254,8 @@ export function AdminTrialsPage() {
                       <span className="num text-foreground">v{trial.version}</span>
                       {trial.version_changed_at ? ` changed ${formatDate(trial.version_changed_at)}` : null}
                     </td>
+                    <td className="num text-right text-[13px] text-tier-platinum">{formatTime(trial.platinum_time)}</td>
+                    <td className="num text-right text-[13px] text-bronze">{formatTime(trial.bronze_time)}</td>
                     <td className="num text-right text-[13px] text-muted-foreground">{formatCount(Number(trial.pb_count))}</td>
                     <td className="text-right text-[13px]">
                       {trial.wr_time === null ? (
@@ -267,6 +275,10 @@ export function AdminTrialsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-72 border border-line-strong bg-surface-2 p-1.5">
+                          <DropdownMenuItem className="flex flex-col items-start gap-0.5 px-2.5 py-2" onSelect={() => setEditing(trial)}>
+                            Edit platinum and bronze
+                            <span className="text-[12px] text-muted-foreground">Updates everyone’s score straight away</span>
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             className="flex flex-col items-start gap-0.5 px-2.5 py-2"
                             onSelect={() =>
@@ -352,6 +364,14 @@ export function AdminTrialsPage() {
                     Retired {formatDate(trial.removed_at)} · v{trial.version}
                     {inGrace ? " · still counting" : ""}
                   </span>
+                  <span className="num text-[13px]">
+                    <span className="text-tier-platinum">{formatTime(trial.platinum_time)}</span>
+                    <span className="text-subtle-foreground"> / </span>
+                    <span className="text-bronze">{formatTime(trial.bronze_time)}</span>
+                  </span>
+                  <Button size="sm" variant="outline" aria-label={`Edit ${trial.name}’s platinum and bronze times`} onClick={() => setEditing(trial)}>
+                    Edit times
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -379,55 +399,199 @@ export function AdminTrialsPage() {
         onConfirm={() => confirm && void run(confirm.path, confirm.done, confirm.path)}
       />
 
-      <AddTrialDialog open={adding} onOpenChange={setAdding} names={addable} />
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="gap-5 border-line-strong bg-surface-2 p-6 sm:max-w-md">
+          <AddTrialForm trials={trials} onClose={() => setAdding(false)} />
+        </DialogContent>
+      </Dialog>
+      <Dialog open={editing !== null} onOpenChange={(open) => (open ? null : setEditing(null))}>
+        <DialogContent className="gap-5 border-line-strong bg-surface-2 p-6 sm:max-w-md">
+          {editing ? <EditTimesForm key={editing.name} trial={editing} onClose={() => setEditing(null)} /> : null}
+        </DialogContent>
+      </Dialog>
     </AdminPage>
   )
 }
 
-function AddTrialDialog({ open, onOpenChange, names }: { open: boolean; onOpenChange: (open: boolean) => void; names: readonly string[] }) {
-  const [name, setName] = useState("")
+const dialogTitleClass = "font-display text-[26px] font-extrabold uppercase leading-none"
+const fieldLabelClass = "label-caps text-[13px] text-subtle-foreground"
+
+// The platinum and bronze fields both dialogs share. `problem` stays null
+// until both are filled in, so it doesn't complain while you type.
+function useTimes(platinum: number | null, bronze: number | null) {
+  const [platinumText, setPlatinumText] = useState(platinum === null ? "" : String(platinum))
+  const [bronzeText, setBronzeText] = useState(bronze === null ? "" : String(bronze))
+  const times = { platinum: parseRunTime(platinumText), bronze: parseRunTime(bronzeText) }
+  const problem = platinumText && bronzeText ? thresholdProblem(times.platinum, times.bronze) : null
+  const valid = times.platinum !== null && times.bronze !== null && problem === null
+  return { platinumText, setPlatinumText, bronzeText, setBronzeText, times, problem, valid }
+}
+
+function TimesFields({ state, disabled }: { state: ReturnType<typeof useTimes>; disabled: boolean }) {
+  const fields = [
+    { id: "trial-platinum", label: "Platinum (seconds)", value: state.platinumText, set: state.setPlatinumText },
+    { id: "trial-bronze", label: "Bronze (seconds)", value: state.bronzeText, set: state.setBronzeText },
+  ]
+  return (
+    <div className="grid gap-2">
+      <div className="grid grid-cols-2 gap-3">
+        {fields.map((field) => (
+          <div key={field.id} className="grid gap-2">
+            <Label htmlFor={field.id} className={fieldLabelClass}>
+              {field.label}
+            </Label>
+            <Input
+              id={field.id}
+              value={field.value}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0.000"
+              className="num h-10"
+              disabled={disabled}
+              aria-invalid={state.problem !== null || undefined}
+              aria-describedby="trial-times-note"
+              onChange={(event) => {
+                if (TIME_DRAFT_PATTERN.test(event.target.value)) field.set(event.target.value)
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <p id="trial-times-note" role={state.problem ? "alert" : undefined} className={cn("m-0 text-[13px]", state.problem ? "text-destructive" : "text-muted-foreground")}>
+        {state.problem ?? "A run scores 0 at bronze and 0.300 at platinum."}
+      </p>
+    </div>
+  )
+}
+
+function FormFooter({ label, busy, disabled, onClose }: { label: string; busy: boolean; disabled: boolean; onClose: () => void }) {
+  return (
+    <DialogFooter className="-mx-6 -mb-6 rounded-b-xl border-line bg-surface px-6 py-4">
+      <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+        Cancel
+      </Button>
+      <Button type="submit" disabled={disabled || busy}>
+        {busy ? <Spinner className="size-4" /> : null}
+        {label}
+      </Button>
+    </DialogFooter>
+  )
+}
+
+function AddTrialForm({ trials, onClose }: { trials: readonly TrialRow[]; onClose: () => void }) {
+  const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
+  const times = useTimes(null, null)
   const now = nowSeconds()
+  const name = normalizeTrialName(text)
+  const taken = trials.find((trial) => trialSlug(trial.name) === trialSlug(name))
+  const nameProblem = !name
+    ? null
+    : taken
+      ? taken.status === "removed"
+        ? `${taken.name} is retired. Bring it back instead.`
+        : `${taken.name} already exists.`
+      : trialNameProblem(name)
 
   const add = async () => {
-    if (!name) return
     setBusy(true)
     try {
-      await adminRequest("/admin/trials", { body: { name }, fallback: "Couldn’t add that trial" })
+      await adminRequest("/admin/trials", { body: { name, ...times.times }, fallback: "Couldn’t add that trial" })
       toast.success(`${name} added. It counts toward scores from ${formatDate(now + GRACE)}.`)
       refresh()
-      setName("")
-      onOpenChange(false)
+      onClose()
     } catch (err) {
       toast.error(errorText(err, "Couldn’t add that trial"))
-    } finally {
       setBusy(false)
     }
   }
 
+  const ready = Boolean(name) && nameProblem === null && times.valid
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-line-strong bg-surface-2 sm:max-w-md">
-        <DialogHeader className="gap-1.5">
-          <DialogTitle className="font-display text-[26px] font-extrabold uppercase leading-none">Add a trial</DialogTitle>
-          <DialogDescription className="text-[15px] leading-relaxed text-muted-foreground">
-            Players can submit runs straight away. It joins everyone’s score in 7 days, on {formatDate(now + GRACE)}.
-          </DialogDescription>
-        </DialogHeader>
-        <TrialCombobox trials={names} value={name} onValueChange={setName} aria-label="Trial" />
-        <p className="text-[13px] text-muted-foreground">
-          Only trials with score thresholds in the code are listed. A new trial needs a deploy first.
+    <form
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready && !busy) void add()
+      }}
+    >
+      <DialogHeader className="gap-1.5">
+        <DialogTitle className={dialogTitleClass}>Add a trial</DialogTitle>
+        <DialogDescription className="text-[15px] leading-relaxed text-muted-foreground">
+          Players can submit runs straight away. It joins everyone’s score in 7 days, on {formatDate(now + GRACE)}.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-2">
+        <Label htmlFor="trial-name" className={fieldLabelClass}>
+          Name
+        </Label>
+        <Input
+          id="trial-name"
+          value={text}
+          maxLength={MAX_TRIAL_NAME_LENGTH}
+          autoComplete="off"
+          className="h-10"
+          disabled={busy}
+          aria-invalid={nameProblem !== null || undefined}
+          aria-describedby="trial-name-note"
+          onChange={(event) => setText(event.target.value)}
+        />
+        <p id="trial-name-note" role={nameProblem ? "alert" : undefined} className={cn("m-0 text-[13px]", nameProblem ? "text-destructive" : "text-muted-foreground")}>
+          {nameProblem ?? "Spell it as the game does. A trial’s name can’t be changed later."}
         </p>
-        <DialogFooter className="-mx-6 -mb-6 rounded-b-xl border-line bg-surface px-6 py-4">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancel
-          </Button>
-          <Button onClick={() => void add()} disabled={!name || busy}>
-            {busy ? <Spinner className="size-4" /> : null}
-            Add trial
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+      <TimesFields state={times} disabled={busy} />
+      <FormFooter label="Add trial" busy={busy} disabled={!ready} onClose={onClose} />
+    </form>
+  )
+}
+
+function EditTimesForm({ trial, onClose }: { trial: TrialRow; onClose: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const state = useTimes(trial.platinum_time, trial.bronze_time)
+  const changed = state.times.platinum !== trial.platinum_time || state.times.bronze !== trial.bronze_time
+
+  const save = async () => {
+    setBusy(true)
+    try {
+      const result = await adminRequest<{ scores_refreshed?: boolean }>(`/admin/trials/${encodeURIComponent(trial.name)}`, {
+        method: "PATCH",
+        body: state.times,
+        fallback: "Couldn’t save those times",
+      })
+      if (result?.scores_refreshed === false) {
+        toast.warning(`${trial.name}’s times are saved, but some scores didn’t update. They’re recalculated every day, or you can do it now on the Site page.`)
+      } else {
+        toast.success(`${trial.name}’s times are saved and scores are updated`)
+      }
+      // Times change scores on every page, not just the trial list.
+      invalidateApi(apiV2("/"))
+      onClose()
+    } catch (err) {
+      toast.error(errorText(err, "Couldn’t save those times"))
+      setBusy(false)
+    }
+  }
+
+  const ready = state.valid && changed
+
+  return (
+    <form
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready && !busy) void save()
+      }}
+    >
+      <DialogHeader className="gap-1.5">
+        <DialogTitle className={dialogTitleClass}>{trial.name} times</DialogTitle>
+        <DialogDescription className="text-[15px] leading-relaxed text-muted-foreground">
+          Saving recalculates the score of everyone with a PB here. Runs, PBs and records stay as they are, and the old times are kept in the admin log.
+        </DialogDescription>
+      </DialogHeader>
+      <TimesFields state={state} disabled={busy} />
+      <FormFooter label="Save times" busy={busy} disabled={!ready} onClose={onClose} />
+    </form>
   )
 }

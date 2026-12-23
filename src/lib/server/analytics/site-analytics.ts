@@ -1,6 +1,6 @@
 import "server-only"
-import calculateScore from "@/lib/calc-score"
-import { trials as knownTrials, type TrialName } from "@/lib/trials"
+import { scoreOnTrial } from "@/lib/calc-score"
+import { thresholdMap } from "@/lib/trials"
 import {
   ACTIVITY_METRICS,
   bucketStart,
@@ -124,7 +124,7 @@ export async function getPublicAnalytics(db: D1Database, range: AnalyticsRange):
     scoreRows,
     holderRows,
   ] = await db.batch([
-    db.prepare(`SELECT name, status, version, added_at FROM trials ORDER BY sort_order ASC, name ASC`),
+    db.prepare(`SELECT name, status, version, added_at, platinum_time, bronze_time FROM trials ORDER BY sort_order ASC, name ASC`),
     db.prepare(
       `SELECT wrs.trial_name, wrs.time, wrs.player_uuid, wrs.player_name, wrs.date
        FROM wrs JOIN players ON players.uuid = wrs.player_uuid
@@ -176,7 +176,7 @@ export async function getPublicAnalytics(db: D1Database, range: AnalyticsRange):
     ),
   ])
 
-  type TrialRow = { name: string; status: "active" | "removed"; version: number; added_at: number }
+  type TrialRow = { name: string; status: "active" | "removed"; version: number; added_at: number; platinum_time: number | null; bronze_time: number | null }
   type WrRow = { trial_name: string; time: number; player_uuid: string; player_name: string; date: number }
   type PbRow = { player_uuid: string; trial_name: string; time: number }
   type WrStatRow = { trial_name: string; n: number; holders: number; first: number }
@@ -189,6 +189,8 @@ export async function getPublicAnalytics(db: D1Database, range: AnalyticsRange):
   const pbsByTrial = new Map((trialPbs.results as TrialCountRow[]).map((row) => [row.trial_name, Number(row.n)]))
   const newByTrial = new Map((trialNewPlayers.results as TrialCountRow[]).map((row) => [row.trial_name, Number(row.n)]))
 
+  const thresholds = thresholdMap(trialRows.results as TrialRow[])
+
   const timesByTrial = new Map<string, number[]>()
   const scoresByPlayer = new Map<string, Map<string, number>>()
   for (const row of pbRows.results as PbRow[]) {
@@ -198,9 +200,10 @@ export async function getPublicAnalytics(db: D1Database, range: AnalyticsRange):
     timesByTrial.set(row.trial_name, list)
 
     const wr = wrByTrial.get(row.trial_name)
-    if (wr && knownTrials.includes(row.trial_name as TrialName)) {
+    const score = wr ? scoreOnTrial(thresholds, row.trial_name, Number(wr.time), time) : null
+    if (score !== null) {
       const scores = scoresByPlayer.get(row.player_uuid) ?? new Map<string, number>()
-      scores.set(row.trial_name, calculateScore(Number(wr.time), time, row.trial_name as TrialName))
+      scores.set(row.trial_name, score)
       scoresByPlayer.set(row.player_uuid, scores)
     }
   }
@@ -214,6 +217,8 @@ export async function getPublicAnalytics(db: D1Database, range: AnalyticsRange):
       status: trial.status,
       version: Number(trial.version),
       added_at: Number(trial.added_at),
+      platinum_time: trial.platinum_time,
+      bronze_time: trial.bronze_time,
       wr: wr
         ? { time: Number(wr.time), player_uuid: wr.player_uuid, player_name: wr.player_name, date: Number(wr.date) }
         : null,

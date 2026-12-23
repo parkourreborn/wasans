@@ -10,7 +10,7 @@ const TRIAL_COUNT = 24
 // Thread's platinum is 14s and bronze is 25s, so a PB under 14 scores off the
 // WR curve and anything slower doesn't.
 const THREAD_WR_DROP = {
-  trial: "Thread",
+  thresholds: { platinum: 14, bronze: 25 },
   oldWr: 12,
   newWr: 11,
   trialCount: TRIAL_COUNT,
@@ -106,7 +106,7 @@ test("garbage PB times are skipped rather than poisoning the total", () => {
 
 test("a brand new trial's first WR counts as a rise for everyone on it", () => {
   const change = averageScoreChangeForWrChange({
-    trial: "Thread",
+    thresholds: { platinum: 14, bronze: 25 },
     oldWr: null,
     newWr: 11,
     trialCount: TRIAL_COUNT,

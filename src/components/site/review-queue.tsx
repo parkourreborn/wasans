@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon, PencilIcon, RefreshCwIcon, StickyNoteIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { apiV2 } from "@/lib/api"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { formatCount, formatDateTime, formatDelta, formatScore, formatTime, formatWaiting } from "@/lib/format"
 import {
   canModerateKind,
@@ -22,9 +22,9 @@ import {
 import { estimateScore } from "@/lib/score-estimate"
 import { tierForScore } from "@/lib/tiers"
 import { trialHref } from "@/lib/trial-slug"
-import type { TrialName } from "@/lib/trials"
 import { cn } from "@/lib/utils"
 import { fetchApi, setApiData, useApi, type ApiState } from "@/hooks/use-api"
+import { useTrialOrder } from "@/hooks/use-trial-order"
 import { useComboCategoryLabel } from "@/hooks/use-combo-categories"
 import { PlayerAvatar } from "@/components/custom/player-avatar"
 import { useAuthSession } from "@/components/custom/use-auth-session"
@@ -679,14 +679,15 @@ function ContextFact({ label, value, note, tone }: { label: string; value: React
 function TrialReview({ run, wr, records, now }: { run: TrialRun; wr?: WorldRecord; records: readonly WorldRecord[]; now: number }) {
   const { data } = useApi<PlayerDetailResponse>(playerUrl("trial", run.player_uuid))
   const player = data?.data?.player ?? undefined
+  const { thresholds } = useTrialOrder()
   const time = Number(run.time)
   const pb = player?.pbs?.find((entry) => entry.trial_name === run.trial_name)
   const wrTime = wr ? Number(wr.time) : null
   const beatsWr = wrTime !== null && time < wrTime
-  const trialScore = wrTime ? calculateScore(wrTime, time, run.trial_name as TrialName) : null
+  const trialScore = wrTime ? scoreOnTrial(thresholds, run.trial_name, wrTime, time) : null
   const overall =
     player?.pbs && records.length > 0
-      ? estimateScore(player.pbs, records, Number(player.score ?? 0), [{ trial: run.trial_name, time }])
+      ? estimateScore(player.pbs, records, thresholds, Number(player.score ?? 0), [{ trial: run.trial_name, time }])
       : null
   const medal = run.video_source_type === "medal" && run.video_source_ref ? run.video_source_ref : null
   const { user } = useAuthSession()

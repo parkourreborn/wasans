@@ -48,7 +48,7 @@ export function ProfilePage({ uuid }: { uuid: string }) {
   const { data: playersData } = useApi<CountResponse>(`${apiV2("/players")}?limit=1`)
   const { data: approvedData } = useApi<CountResponse>(`${apiV2("/submissions")}?player_uuid=${encodeURIComponent(uuid)}&state=approved&limit=1`)
   const { data: pendingData } = useApi<CountResponse>(`${apiV2("/submissions")}?player_uuid=${encodeURIComponent(uuid)}&state=pending&limit=1`)
-  const { orderedTrialNames, removedTrials } = useTrialOrder()
+  const { orderedTrialNames, thresholds, removedTrials, loading: trialsLoading } = useTrialOrder()
 
   const profile = player.data?.data?.player ?? null
   if (!profile) {
@@ -66,8 +66,10 @@ export function ProfilePage({ uuid }: { uuid: string }) {
     )
   }
 
+  if (trialsLoading) return <ProfileSkeleton />
+
   const records = wrData?.data ?? []
-  const scoreOf = trialScorer(records)
+  const scoreOf = trialScorer(records, thresholds)
   const wrUuids = new Set(records.map((record) => record.submission_uuid))
   const pbs = new Map((profile.pbs ?? []).map((pb) => [pb.trial_name, pb]))
   const trialRows: TrialRow[] = orderedTrialNames.map((trial) => {
@@ -77,7 +79,7 @@ export function ProfilePage({ uuid }: { uuid: string }) {
       retired: removedTrials.has(trial),
       pb,
       score: pb ? scoreOf(trial, Number(pb.time)) : 0,
-      medal: medalFor(trial, pb ? Number(pb.time) : null, Boolean(pb && wrUuids.has(pb.submission_uuid))),
+      medal: medalFor(thresholds, trial, pb ? Number(pb.time) : null, Boolean(pb && wrUuids.has(pb.submission_uuid))),
     }
   })
   const { held, lost, allTime } = recordsFor(historyData?.data ?? [], uuid, wrUuids)

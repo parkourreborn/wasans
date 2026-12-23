@@ -10,6 +10,7 @@ import { tierForScore } from "@/lib/tiers"
 import { trialHref } from "@/lib/trial-slug"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
+import { useTrialOrder } from "@/hooks/use-trial-order"
 import { useComboCategories } from "@/hooks/use-combo-categories"
 import { normalizeRunState, StatusBadge, WrBadge } from "@/components/site/status-badge"
 import { TierLabel } from "@/components/site/tier-label"
@@ -572,8 +573,9 @@ export function GainsSection({ playerUuid }: { playerUuid: string }) {
   const { data, loading, error } = useApi<GainsResponse>(apiV2(`/players/${encodeURIComponent(playerUuid)}/gains`))
   const gains = data?.data
   const top = gains?.gains ?? []
+  const { thresholds } = useTrialOrder()
   const maxGain = top[0]?.gain ?? 1
-  const medal = (trial: string, time: number | null) => MEDALS[medalFor(trial, time, false)].label
+  const medal = (trial: string, time: number | null) => MEDALS[medalFor(thresholds, trial, time, false)].label
 
   return (
     <section aria-labelledby="gains-h" id="gains" className="flex scroll-mt-28 flex-col gap-4">

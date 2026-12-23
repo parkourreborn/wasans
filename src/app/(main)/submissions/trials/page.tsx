@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation"
 import { UploadIcon } from "lucide-react"
 import { toast } from "sonner"
 import { apiV2 } from "@/lib/api"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { isVideoFile } from "@/lib/direct-upload"
 import { rememberRunList } from "@/lib/moderation"
 import { stashRunFiles } from "@/lib/pending-run-files"
-import type { TrialName } from "@/lib/trials"
 import { useApi } from "@/hooks/use-api"
 import { usePageFileDrop } from "@/hooks/use-page-file-drop"
 import { useTrialOrder } from "@/hooks/use-trial-order"
@@ -33,7 +32,7 @@ type WorldRecordsResponse = { data?: Array<{ submission_uuid: string; trial_name
 function TrialSubmissionsPage() {
   const router = useRouter()
   const { filters, update, hrefWith, activeCount, clearHref } = useSubmissionFilters("trial")
-  const { orderedTrialNames } = useTrialOrder()
+  const { orderedTrialNames, thresholds } = useTrialOrder()
 
   const params = new URLSearchParams({ page: String(filters.page), limit: String(PAGE_SIZE) })
   if (filters.player) params.set("player_uuid", filters.player)
@@ -80,7 +79,7 @@ function TrialSubmissionsPage() {
     const wr = wrTimes.get(run.trial_name)
     const time = Number(run.time)
     if (!wr || !Number.isFinite(time) || time <= 0) return null
-    return calculateScore(wr, time, run.trial_name as TrialName)
+    return scoreOnTrial(thresholds, run.trial_name, wr, time)
   }
 
   return (

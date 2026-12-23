@@ -17,18 +17,22 @@ export const GET = withV2Context(async (ctx) => {
 export const POST = withV2Context(async (ctx) => {
   const user = await requireV2Owner(ctx)
 
-  const body = await ctx.request.json().catch(() => null) as { name?: unknown } | null
-  const name = typeof body?.name === "string" ? body.name.trim() : ""
-  if (!name) {
+  const body = await ctx.request.json().catch(() => null) as { name?: unknown; platinum?: unknown; bronze?: unknown } | null
+  if (typeof body?.name !== "string") {
     return validationError("name is required", ctx.requestId)
   }
+  const { platinum, bronze } = body
+  if (typeof platinum !== "number" || typeof bronze !== "number") {
+    return validationError("platinum and bronze times are required", ctx.requestId)
+  }
 
+  let name: string
   try {
-    await createTrial(ctx.db, name, Math.floor(Date.now() / 1000))
+    name = await createTrial(ctx.db, { name: body.name, platinum, bronze }, Math.floor(Date.now() / 1000))
   } catch (error) {
     if (error instanceof TrialLifecycleError) {
-      return jsonError(error.message, error.code === "unknown_trial" ? 400 : 409, {
-        code: error.code === "unknown_trial" ? "validation_error" : "conflict",
+      return jsonError(error.message, error.code === "invalid" ? 400 : 409, {
+        code: error.code === "invalid" ? "validation_error" : "conflict",
         requestId: ctx.requestId,
       })
     }
@@ -37,7 +41,7 @@ export const POST = withV2Context(async (ctx) => {
 
   await insertAuditLog(ctx.db, "trial_created", "trial", name, {
     actor: user,
-    details: { trial_name: name },
+    details: { trial_name: name, platinum, bronze },
   })
 
   await bumpCacheGeneration(ctx.cache)

@@ -20,7 +20,7 @@ import {
 import { toast } from "sonner"
 import { apiV2 } from "@/lib/api"
 import { useRememberedListHref } from "@/components/site/submissions/use-submission-filters"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { formatCount, formatDateTime, formatScore, formatTime } from "@/lib/format"
 import {
   canDeleteRun,
@@ -36,9 +36,9 @@ import {
 } from "@/lib/moderation"
 import { tierForScore } from "@/lib/tiers"
 import { trialHref } from "@/lib/trial-slug"
-import type { TrialName } from "@/lib/trials"
 import { cn } from "@/lib/utils"
 import { fetchApi, invalidateApi, setApiData, useApi } from "@/hooks/use-api"
+import { useTrialOrder } from "@/hooks/use-trial-order"
 import { useRunNeighbours } from "@/hooks/use-run-list"
 import { useComboCategoryLabel } from "@/hooks/use-combo-categories"
 import { PlayerAvatar } from "@/components/custom/player-avatar"
@@ -392,7 +392,7 @@ function TrialRunView({ run }: { run: TrialRun }) {
   const permission = user?.permission ?? 0
   const state = normalizeRunState(run.state)
   const time = Number(run.time)
-  const trialName = run.trial_name as TrialName
+  const { thresholds } = useTrialOrder()
   const { data: wrData } = useApi<WorldRecordsResponse>(apiV2("/records/world"))
   const { data: playerData } = useApi<PlayerDetailResponse>(apiV2(`/players/${encodeURIComponent(run.player_uuid)}?include=pbs`))
   const wr = wrData?.data?.find((record) => record.trial_name === run.trial_name)
@@ -402,7 +402,7 @@ function TrialRunView({ run }: { run: TrialRun }) {
   const isPb = pb?.submission_uuid === run.uuid
   const beatsWr = Boolean(wr && !isWr && time < Number(wr.time))
   const imported = Boolean(run.imported)
-  const trialScore = wr && !imported ? calculateScore(Number(wr.time), time, trialName) : null
+  const trialScore = wr && !imported ? scoreOnTrial(thresholds, run.trial_name, Number(wr.time), time) : null
   const canModerate = canModerateKind("trial", permission)
   const canDelete = Boolean(user) && canDeleteRun("trial", permission, user?.uuid === run.player_uuid)
   const moderation = useRunModeration("trial", run)

@@ -7,6 +7,7 @@ import { ArrowLeftRightIcon, CheckIcon, CopyIcon, RotateCcwIcon } from "lucide-r
 import { apiV2 } from "@/lib/api"
 import { formatDelta, formatScore, formatTime } from "@/lib/format"
 import { countedTrials, trialScorer } from "@/lib/score-estimate"
+import type { ThresholdMap } from "@/lib/trials"
 import { parseRunTime, TIME_DRAFT_PATTERN } from "@/lib/submission-input"
 import { tierForScore } from "@/lib/tiers"
 import { trialHref } from "@/lib/trial-slug"
@@ -90,15 +91,15 @@ type Side = {
   exact: number
 }
 
-function useSide(uuid: string | null, trials: readonly string[], records: WorldRecordsResponse["data"]): Side {
+function useSide(uuid: string | null, trials: readonly string[], records: WorldRecordsResponse["data"], thresholds: ThresholdMap): Side {
   const { data, loading } = useApi<PlayerDetailResponse>(uuid ? apiV2(`/players/${encodeURIComponent(uuid)}?include=pbs`) : null)
   const player = data?.data?.player ?? null
   const [edits, setEdits] = useStoredEdits(uuid)
   const recordList = records ?? []
-  const score = trialScorer(recordList)
+  const score = trialScorer(recordList, thresholds)
   const pbs = new Map((player?.pbs ?? []).map((pb) => [pb.trial_name, Number(pb.time)]))
   const official = player ? Number(player.score ?? 0) : 0
-  const count = player ? countedTrials(player.pbs ?? [], recordList, official) : Math.max(recordList.length, 1)
+  const count = player ? countedTrials(player.pbs ?? [], recordList, thresholds, official) : Math.max(recordList.length, 1)
 
   const pbTime = (trial: string) => pbs.get(trial) ?? null
   const edited = (trial: string) => trial in edits
@@ -149,19 +150,19 @@ export function CalculatorPage() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { user } = useAuthSession()
-  const { orderedTrialNames, removedTrials } = useTrialOrder()
+  const { orderedTrialNames, thresholds, removedTrials } = useTrialOrder()
   const { data: wrData } = useApi<WorldRecordsResponse>(apiV2("/records/world"))
   const records = wrData?.data ?? []
   const wrByTrial = new Map(records.map((record) => [record.trial_name, record]))
-  const scoreOf = trialScorer(records)
+  const scoreOf = trialScorer(records, thresholds)
 
   // With no ?a=, the first column is you (or blank times when logged out).
   // ?player_uuid= and ?player= are the old calculator links.
   const aParam = searchParams.get("a") ?? searchParams.get("player_uuid") ?? searchParams.get("player")
   const aUuid = aParam === "none" ? null : aParam || user?.uuid || null
   const bUuid = searchParams.get("b") || null
-  const a = useSide(aUuid, orderedTrialNames, records)
-  const b = useSide(bUuid, orderedTrialNames, records)
+  const a = useSide(aUuid, orderedTrialNames, records, thresholds)
+  const b = useSide(bUuid, orderedTrialNames, records, thresholds)
   const hasB = Boolean(bUuid)
 
   const me: PickedPlayer | null = user

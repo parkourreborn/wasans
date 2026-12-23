@@ -1,7 +1,7 @@
 import "server-only"
-import calculateScore from "@/lib/calc-score"
+import { scoreOnTrial } from "@/lib/calc-score"
 import { TrialName } from "@/lib/trials"
-import { getCountedTrialCount } from "@/lib/server/repositories/trial-repository"
+import { getCountedTrialCount, getTrialThresholds } from "@/lib/server/repositories/trial-repository"
 import { VALID_SUBMISSION_SQL } from "@/lib/server/trial-lifecycle"
 import { recordScoreHistory, type ScoreHistoryReason } from "@/lib/server/analytics/score-history"
 import { recordRankSnapshots } from "@/lib/server/analytics/rank-snapshot"
@@ -43,6 +43,7 @@ type PendingEntry = {
 //    the whole backfilled history, rather than what was valid at each past
 //    instant. Live tracking going forward is exact; only the backfilled
 //    past is approximate.
+//  - Likewise, today's platinum and bronze times are used throughout.
 //  - The reconciliation pass at the end inserts one more "backfill" row per
 //    player, at the current time, using their real stored `players.score`
 //    -- so the chart's most recent point and everything recorded live after
@@ -50,7 +51,7 @@ type PendingEntry = {
 export async function backfillScoreHistory(db: D1Database) {
   const now = Math.floor(Date.now() / 1000)
 
-  const [submissionsResult, trialCount, playersResult] = await Promise.all([
+  const [submissionsResult, trialCount, thresholds, playersResult] = await Promise.all([
     db
       .prepare(
         `SELECT s.uuid AS uuid, s.player_uuid AS player_uuid, s.trial_name AS trial_name, s.time AS time, s.date AS date
@@ -62,6 +63,7 @@ export async function backfillScoreHistory(db: D1Database) {
       .bind(now, now, now)
       .all<SubmissionEvent>(),
     getCountedTrialCount(db, now),
+    getTrialThresholds(db),
     db.prepare(`SELECT uuid, score FROM players WHERE COALESCE(account_status, 'active') != 'deactivated' AND placeholder = 0`).all<{
       uuid: string
       score: number
@@ -100,7 +102,7 @@ export async function backfillScoreHistory(db: D1Database) {
       if (!wr || !Number.isFinite(wr) || !Number.isFinite(time) || time <= 0) {
         continue
       }
-      total += calculateScore(wr, time, trial as TrialName)
+      total += scoreOnTrial(thresholds, trial, wr, time) ?? 0
     }
 
     const score = Number((total / Math.max(trialCount, 1)).toFixed(3))

@@ -32,6 +32,7 @@ export const ADMIN_ACTIONS = [
   "trial_version_bumped",
   "trial_version_unbumped",
   "trial_reordered",
+  "trial_times_changed",
   "combo_category_created",
   "combo_category_updated",
   "feature_flag_changed",
@@ -223,7 +224,22 @@ export function describeLog(row: LogRow): { tag: string; tone: "error" | "good" 
     case "maintenance_settings_changed":
       return { tag: "Switch", tone: "admin", text: `${who} changed the maintenance message`, meta: str(d.message) }
     case "trial_created":
-      return { tag: "Trial", tone: "admin", text: `${who} added ${str(d.trial_name) ?? row.entity_uuid}`, meta: "Counts toward scores in 7 days" }
+      return {
+        tag: "Trial",
+        tone: "admin",
+        text: `${who} added ${str(d.trial_name) ?? row.entity_uuid}`,
+        meta: [time(d.platinum) ? `Platinum ${time(d.platinum)}, bronze ${time(d.bronze)}` : null, "Counts toward scores in 7 days"].filter(Boolean).join(" · "),
+      }
+    case "trial_times_changed":
+      return {
+        tag: "Trial",
+        tone: "admin",
+        text: `${who} changed the times on ${str(d.trial_name) ?? row.entity_uuid}`,
+        meta: [
+          d.old_platinum === d.new_platinum ? null : `Platinum ${time(d.old_platinum) ?? "not set"} → ${time(d.new_platinum)}`,
+          d.old_bronze === d.new_bronze ? null : `Bronze ${time(d.old_bronze) ?? "not set"} → ${time(d.new_bronze)}`,
+        ].filter(Boolean).join(" · ") || null,
+      }
     case "trial_retired":
       return { tag: "Trial", tone: "admin", text: `${who} retired ${str(d.trial_name) ?? row.entity_uuid}`, meta: "Leaves scores in 7 days" }
     case "trial_unretired":
