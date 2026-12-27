@@ -101,3 +101,35 @@ export function validSubmissionSql(submissionsAlias: string, trialsAlias: string
     )
   )`
 }
+
+// Whole-table rebuilds of pbs and wrs from the submissions that count right
+// now, run after emptying the table. Both take `nowSeconds` three times.
+export const REBUILD_ALL_PBS_SQL = `
+  INSERT INTO pbs (player_uuid, trial_name, submission_uuid, player_name, time, date)
+  SELECT player_uuid, trial_name, uuid, player_name, time, date
+  FROM (
+    SELECT s.player_uuid, s.trial_name, s.uuid, s.player_name, s.time, s.date,
+           ROW_NUMBER() OVER (
+             PARTITION BY s.player_uuid, s.trial_name
+             ORDER BY s.time ASC, s.date ASC, s.uuid ASC
+           ) AS rn
+    FROM submissions AS s
+    JOIN trials AS t ON t.name = s.trial_name
+    WHERE s.state = 'approved' AND ${VALID_SUBMISSION_SQL}
+  )
+  WHERE rn = 1`
+
+export const REBUILD_ALL_WRS_SQL = `
+  INSERT INTO wrs (trial_name, submission_uuid, player_uuid, player_name, time, date)
+  SELECT trial_name, uuid, player_uuid, player_name, time, date
+  FROM (
+    SELECT s.player_uuid, s.trial_name, s.uuid, s.player_name, s.time, s.date,
+           ROW_NUMBER() OVER (
+             PARTITION BY s.trial_name
+             ORDER BY s.time ASC, s.date ASC, s.uuid ASC
+           ) AS rn
+    FROM submissions AS s
+    JOIN trials AS t ON t.name = s.trial_name
+    WHERE s.state = 'approved' AND ${VALID_SUBMISSION_SQL}
+  )
+  WHERE rn = 1`
