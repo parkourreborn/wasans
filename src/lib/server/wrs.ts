@@ -1,6 +1,6 @@
 import "server-only"
 import { insertAuditLog } from "@/lib/server/audit"
-import { VALID_SUBMISSION_SQL, validSubmissionSql } from "@/lib/server/trial-lifecycle"
+import { REBUILD_ALL_WRS_SQL, VALID_SUBMISSION_SQL, validSubmissionSql } from "@/lib/server/trial-lifecycle"
 
 type WrRow = {
   submission_uuid: string
@@ -176,33 +176,6 @@ export async function refreshWorldRecords(db: D1Database, trialName?: string, ac
 
   await db.batch([
     db.prepare(`DELETE FROM wrs`),
-    db.prepare(
-      `INSERT INTO wrs (trial_name, submission_uuid, player_uuid, player_name, time, date)
-       SELECT candidate.trial_name, candidate.uuid, candidate.player_uuid, candidate.player_name, candidate.time, candidate.date
-       FROM submissions AS candidate
-       JOIN trials AS t ON t.name = candidate.trial_name
-       WHERE candidate.state = 'approved'
-         AND ${candidateValidSql}
-         AND NOT EXISTS (
-           SELECT 1
-           FROM submissions AS better
-           JOIN trials AS tb ON tb.name = better.trial_name
-           WHERE better.trial_name = candidate.trial_name
-             AND better.state = 'approved'
-             AND ${betterValidSql}
-             AND (
-               better.time < candidate.time
-               OR (
-                 better.time = candidate.time
-                 AND better.date < candidate.date
-               )
-               OR (
-                 better.time = candidate.time
-                 AND better.date = candidate.date
-                 AND better.uuid < candidate.uuid
-               )
-             )
-         )`
-    ).bind(now, now, now, now, now, now),
+    db.prepare(REBUILD_ALL_WRS_SQL).bind(now, now, now),
   ])
 }

@@ -4,6 +4,8 @@ import { thresholdMap, type TrialName, type TrialTimesRow } from "../trials"
 import { getRoleForScore, getRoleIndex, syncDiscordMembersOnScoreChange } from "./notifications"
 import { getCountedTrialCount, TRIAL_TIMES_SQL } from "@/lib/server/repositories/trial-repository"
 import { validSubmissionSql } from "@/lib/server/trial-lifecycle"
+import { refreshAllPbs } from "@/lib/server/pbs"
+import { refreshWorldRecords } from "@/lib/server/wrs"
 import { checkRankupPrizeCandidates, checkScoreReachedPrizeCandidates } from "@/lib/server/prize-candidate-checker"
 import { recordScoreHistory, type ScoreHistoryReason } from "@/lib/server/analytics/score-history"
 
@@ -229,29 +231,36 @@ export async function refreshPlayerScore(
   return refreshedPlayer?.score ?? 0
 }
 
-// Refreshes every player on the site, then (when asked) re-syncs every
-// linked Discord member once at the end, so the bot gets the whole run as
-// /v3/batch calls instead of one call per refresh chunk.
-export async function refreshAllPlayerScores(
+// Rebuilds records, PBs and then every player's score, in that order since
+// scores are read from the other two. Covers every player, not just those
+// with a PB left: someone whose only run on a trial stopped counting has no
+// PB there any more, but still has to lose its points. Discord is synced once
+// at the end, so the bot gets the whole run as /v3/batch calls instead of one
+// call per refresh chunk.
+export async function rebuildAllScores(
   db: D1Database,
-  options: { discordUpdateMode?: Extract<DiscordUpdateMode, "none" | "all"> } = {}
+  options: { discordUpdateMode: Exclude<DiscordUpdateMode, "none">; historyReason?: ScoreHistoryReason }
 ) {
+  await refreshWorldRecords(db)
+  await refreshAllPbs(db)
+
   const { results } = await db.prepare(`SELECT uuid FROM players`).all<PlayerRow>()
-  const playerUuids = (results || []).map((player) => player.uuid)
+  const refreshedPlayers = await refreshPlayerScores(db, (results || []).map((player) => player.uuid), {
+    discordUpdateMode: "none",
+    historyReason: options.historyReason,
+  })
 
-  const refreshedPlayers = await refreshPlayerScores(db, playerUuids, { discordUpdateMode: "none" })
-
-  if (options.discordUpdateMode === "all") {
-    await syncDiscordMembersOnScoreChange(
-      refreshedPlayers.map(({ uuid, oldScore }) => ({ playerUuid: uuid, oldScore }))
-    )
-  }
+  await syncDiscordMembersOnScoreChange(
+    refreshedPlayers
+      .filter(({ score, oldScore }) => options.discordUpdateMode === "all" || score !== oldScore)
+      .map(({ uuid, oldScore }) => ({ playerUuid: uuid, oldScore }))
+  )
 }
 
 // Refreshes scores only for players who actually have a current PB on this
 // trial — the complete set affected by a WR change on it — in one batched
 // refreshPlayerScores call, instead of recomputing every player on the site
-// (refreshAllPlayerScores) or looping one-refresh-per-player.
+// (rebuildAllScores) or looping one-refresh-per-player.
 export async function refreshScoresForTrial(
   db: D1Database,
   trialName: string,
